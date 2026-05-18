@@ -1,0 +1,11 @@
+# Machine-specific overrides (not in git).
+# install.sh creates ~/.zshrc.local and asks for your welcome name.
+
+# export PC_WELCOME_NAME="Your-Name"   # set by scripts/setup-welcome.sh
+
+# Git identity (if not set globally)
+# git config --global user.name "Your Name"
+# git config --global user.email "you@example.com"
+
+# Optional: use Starship instead of Powerlevel10k
+# export USE_STARSHIP=1

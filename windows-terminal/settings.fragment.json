@@ -1,0 +1,35 @@
+{
+  "schemes": [
+    {
+      "name": "pc-config",
+      "background": "#0D1117",
+      "foreground": "#E6EDF3",
+      "cursorColor": "#56D4DD",
+      "selectionBackground": "#264F78",
+      "black": "#484F58",
+      "red": "#FF7B72",
+      "green": "#3FB950",
+      "yellow": "#D29922",
+      "blue": "#58A6FF",
+      "purple": "#BC8CFF",
+      "cyan": "#56D4DD",
+      "white": "#E6EDF3",
+      "brightBlack": "#6E7681",
+      "brightRed": "#FFA198",
+      "brightGreen": "#56D364",
+      "brightYellow": "#E3B341",
+      "brightBlue": "#79C0FF",
+      "brightPurple": "#D2A8FF",
+      "brightCyan": "#39D353",
+      "brightWhite": "#FFFFFF"
+    }
+  ],
+  "profiles": {
+    "defaults": {
+      "font": {
+        "face": "MesloLGS NF",
+        "size": 11
+      }
+    }
+  }
+}

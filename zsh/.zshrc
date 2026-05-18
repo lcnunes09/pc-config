@@ -1,0 +1,54 @@
+# pc-config — managed in ~/dev/pc-config (do not edit ~/.zshrc directly)
+
+# Powerlevel10k instant prompt (keep near top)
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+export ZSH="$HOME/.oh-my-zsh"
+export PC_CONFIG_REPO="${PC_CONFIG_REPO:-$HOME/dev/pc-config}"
+
+if [[ -d "${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k" ]]; then
+  ZSH_THEME="powerlevel10k/powerlevel10k"
+else
+  ZSH_THEME="pc-config"
+fi
+
+plugins=(
+  git
+  docker
+  npm
+  sudo
+  zsh-autosuggestions
+  zsh-syntax-highlighting
+)
+
+source "$ZSH/oh-my-zsh.sh"
+
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+[[ -f "${ZSH_CUSTOM:-$ZSH/custom}/welcome.zsh" ]] && source "${ZSH_CUSTOM}/welcome.zsh"
+
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
+HISTSIZE=50000
+SAVEHIST=50000
+HISTFILE=~/.zsh_history
+setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS
+setopt AUTO_CD CORRECT
+bindkey -e
+
+alias ll='ls -alFh --color=auto'
+alias la='ls -A --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias gs='git status -sb'
+alias gd='git diff'
+alias gco='git checkout'
+
+export NVM_DIR="$HOME/.nvm"
+[[ -s "$NVM_DIR/nvm.sh" ]] && . "$NVM_DIR/nvm.sh"
+
+if [[ "${USE_STARSHIP:-0}" == 1 ]] && command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi

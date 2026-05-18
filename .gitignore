@@ -1,0 +1,12 @@
+# Never commit private keys or local overrides with secrets
+*.pem
+id_*
+!id_*.pub.example
+ssh/keys/
+.env
+.env.*
+*.local
+.DS_Store
+
+# Install artifacts (cloned by install.sh, not versioned)
+.vendor/

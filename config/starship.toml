@@ -1,0 +1,31 @@
+# Optional prompt — enable with USE_STARSHIP=1 in ~/.zshrc.local
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[╭─](bold cyan)$username[@](bold white)$hostname \
+[│](bold cyan) $directory$git_branch$git_status\
+[╰─](bold cyan)$character"""
+
+[username]
+style_user = "bold cyan"
+show_always = true
+
+[hostname]
+ssh_only = false
+style = "bold white"
+
+[directory]
+style = "bold blue"
+truncation_length = 4
+
+[git_branch]
+symbol = " "
+style = "bold purple"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+
+[time]
+disabled = false
+format = "at [$time](bold dimmed)"
