@@ -27,9 +27,10 @@ source "$ZSH/oh-my-zsh.sh"
 
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
-[[ -f "${ZSH_CUSTOM:-$ZSH/custom}/welcome.zsh" ]] && source "${ZSH_CUSTOM}/welcome.zsh"
-
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# After init (deferred via precmd — safe for Powerlevel10k instant prompt)
+[[ -f "${ZSH_CUSTOM:-$ZSH/custom}/welcome.zsh" ]] && source "${ZSH_CUSTOM}/welcome.zsh"
 
 HISTSIZE=50000
 SAVEHIST=50000

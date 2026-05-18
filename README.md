@@ -70,7 +70,7 @@ PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # non-i
 
 ## Personal tweaks
 
-Your **display name** is stored in `~/.zshrc.local` as `PC_WELCOME_NAME` (not in git). Change it anytime:
+Your **display name** is stored in `~/.zshrc.local` as `PC_WELCOME_NAME`. Change it anytime:
 
 ```bash
 # edit ~/.zshrc.local, or re-run:
