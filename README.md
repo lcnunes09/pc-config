@@ -83,8 +83,9 @@ To change the prompt later: run `p10k configure` (saves into `zsh/.p10k.zsh` via
 
 ## Dark Night Purple
 
-Add the following to `~/.zshrc.local` to enable the violet prompt,
-Git branch indicator, and startup banner with local time and a random quote.
+Add the following to `~/.zshrc.local` to enable the two-line violet prompt with Git branch and change indicators, a right-hand
+clock, and a startup banner with local time and a random quote. The right-hand
+prompt also shows failures, commands lasting at least two seconds, and active jobs.
 
 ```zsh
 export PC_CONFIG_THEME=dark-night-purple
