@@ -22,6 +22,29 @@
       "brightPurple": "#D2A8FF",
       "brightCyan": "#39D353",
       "brightWhite": "#FFFFFF"
+    },
+    {
+      "name": "Dark Night Purple",
+      "background": "#100D1B",
+      "foreground": "#E8DEF7",
+      "cursorColor": "#C4A0FF",
+      "selectionBackground": "#43315E",
+      "black": "#292136",
+      "red": "#FF7B72",
+      "green": "#3FB950",
+      "yellow": "#D29922",
+      "blue": "#58A6FF",
+      "purple": "#BB91FA",
+      "cyan": "#56D4DD",
+      "white": "#E6EDF3",
+      "brightBlack": "#8F80A6",
+      "brightRed": "#FFA198",
+      "brightGreen": "#56D364",
+      "brightYellow": "#E3B341",
+      "brightBlue": "#79C0FF",
+      "brightPurple": "#D8BBFF",
+      "brightCyan": "#39D353",
+      "brightWhite": "#FFFFFF"
     }
   ],
   "profiles": {

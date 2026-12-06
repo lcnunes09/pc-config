@@ -80,3 +80,21 @@ bash ~/dev/pc-config/scripts/setup-welcome.sh
 To change the welcome messages, edit `zsh/custom/welcome-messages.zsh` in this repo.
 
 To change the prompt later: run `p10k configure` (saves into `zsh/.p10k.zsh` via symlink). Details: [docs/POWERLEVEL10K.md](docs/POWERLEVEL10K.md).
+
+## Dark Night Purple
+
+Add the following to `~/.zshrc.local` to enable the violet prompt,
+Git branch indicator, and startup banner with local time and a random quote.
+
+```zsh
+export PC_CONFIG_THEME=dark-night-purple
+# Optional display overrides
+# export PC_WELCOME_NAME="Your Name"
+# export PC_WELCOME_HOST="Your Host"
+```
+
+Open a new Zsh session to apply it. The theme works with Zsh alone.
+For a minimal setup, install Zsh and link the checkout's `zsh/.zshrc`
+to `~/.zshrc` after backing up any existing configuration.
+For the matching Windows Terminal palette, see
+[Windows Terminal setup](windows-terminal/README.md).

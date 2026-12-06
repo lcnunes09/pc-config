@@ -17,3 +17,6 @@ Copy the `pc-config` profile snippet from `settings.fragment.json` into your Win
 - Add the `schemes` entry from the fragment to your top-level `schemes` array and set `"colorScheme": "pc-config"` on the WSL profile
 
 Restart the terminal after saving.
+
+For the matching Zsh theme, add the **Dark Night Purple** scheme from
+`settings.fragment.json` and select it under your profile's **Appearance > Color scheme**.

@@ -9,3 +9,7 @@
 
 # Optional: use Starship instead of Powerlevel10k
 # export USE_STARSHIP=1
+
+# Optional standalone purple prompt and welcome banner.
+# export PC_CONFIG_THEME=dark-night-purple
+# export PC_WELCOME_HOST="Your-Host"
