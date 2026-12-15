@@ -52,6 +52,9 @@ alias gs='git status -sb'
 alias gd='git diff'
 alias gco='git checkout'
 
+# User-level commands, including `pc` (linked by install.sh)
+[[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"
+
 export NVM_DIR="$HOME/.nvm"
 [[ -s "$NVM_DIR/nvm.sh" ]] && . "$NVM_DIR/nvm.sh"
 

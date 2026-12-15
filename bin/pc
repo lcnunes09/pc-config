@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# pc: entry point. Finds the repo from this script's real path (it is symlinked
+# into ~/.local/bin by install.sh) and runs the Python package in cli/.
+set -euo pipefail
+REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHONPATH="$REPO_DIR/cli${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m pc_cli.main "$@"
