@@ -5,9 +5,9 @@ that file. Everything else (printing, applying settings) works on the typed
 `Catalog` it returns, so a change to the file format touches one place.
 """
 import json
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPO_CATALOG = REPO_ROOT / "claude" / "skills.json"
@@ -57,6 +57,14 @@ class Skill:
 class Catalog:
     stages: List[str]
     skills: List[Skill]
+    # source -> how to install a missing local skill from it ("pc gstack install")
+    install_hints: Dict[str, str] = field(default_factory=dict)
+
+    def install_hint(self, skill: Skill) -> str:
+        return self.install_hints.get(skill.source, "install it into ~/.claude/skills")
+
+    def find(self, name: str) -> Optional[Skill]:
+        return next((s for s in self.skills if s.skill == name), None)
 
 
 REQUIRED_FIELDS = [f.name for f in fields(Skill)]
@@ -73,7 +81,8 @@ def load_catalog(path: Path = REPO_CATALOG) -> Catalog:
     stages = data.get("stages", [])
     skills = [_parse_skill(entry, i, stages) for i, entry in enumerate(data.get("skills", []))]
     _check_no_duplicates(skills)
-    return Catalog(stages=stages, skills=skills)
+    hints = {k: v for k, v in data.get("install", {}).items() if not k.startswith("_")}
+    return Catalog(stages=stages, skills=skills, install_hints=hints)
 
 
 def _parse_skill(entry: dict, index: int, stages: List[str]) -> Skill:

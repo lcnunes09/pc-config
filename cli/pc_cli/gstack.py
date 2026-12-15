@@ -1,0 +1,75 @@
+"""Installs or updates gstack (github.com/garrytan/gstack) for Claude Code.
+
+This follows gstack's own README for Claude Code:
+
+    git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git \\
+        ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup
+
+with these setup flags:
+  --yes          lets setup install its pinned, checksum-verified Bun if Bun
+                 is missing or too old (gstack needs Bun; Git must already exist)
+  --no-prefix    short names (/qa, not /gstack-qa), matching claude/skills.json
+  --include ...  the gstack skills listed in claude/skills.json, so the
+                 install follows the same list as everything else (gstack's
+                 default "core" pack doesn't have design-consultation or
+                 design-review)
+
+Running it again updates: `git pull --ff-only`, then setup again. That makes
+the command idempotent: safe to run any number of times.
+
+This module only *plans* the commands (pure functions, easy to test).
+main.py runs them.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+from typing import List, Optional
+
+from pc_cli.catalog import Catalog
+
+GSTACK_REPO = "https://github.com/garrytan/gstack.git"
+PREFIX = "gstack-"
+# The only gstack skill whose folder name itself starts with "gstack-".
+KEEPS_PREFIX = {"gstack-upgrade"}
+
+
+@dataclass(frozen=True)
+class Step:
+    description: str
+    command: List[str]
+    cwd: Optional[Path] = None  # None = current folder
+
+    def display(self) -> str:
+        where = f"(in {self.cwd}) " if self.cwd else ""
+        return where + " ".join(self.command)
+
+
+def gstack_includes(catalog: Catalog) -> List[str]:
+    """Folder names of the gstack skills to install, from the catalog."""
+    return [_folder_name(s.skill) for s in catalog.skills
+            if s.source == "gstack" and s.enabled]
+
+
+def _folder_name(skill_name: str) -> str:
+    # A few gstack skills are *named* gstack-<x> (e.g. gstack-ship) while their
+    # folder is <x>. setup's --include wants the folder name.
+    if skill_name.startswith(PREFIX) and skill_name not in KEEPS_PREFIX:
+        return skill_name[len(PREFIX):]
+    return skill_name
+
+
+def is_installed(gstack_dir: Path) -> bool:
+    return (gstack_dir / ".git").exists()
+
+
+def install_steps(gstack_dir: Path, includes: List[str]) -> List[Step]:
+    if is_installed(gstack_dir):
+        fetch = Step("Update gstack",
+                     ["git", "-C", str(gstack_dir), "pull", "--ff-only"])
+    else:
+        fetch = Step("Download gstack",
+                     ["git", "clone", "--single-branch", "--depth", "1",
+                      GSTACK_REPO, str(gstack_dir)])
+    setup = Step("Run gstack setup",
+                 ["./setup", "--yes", "--no-prefix", "--include", ",".join(includes)],
+                 cwd=gstack_dir)
+    return [fetch, setup]

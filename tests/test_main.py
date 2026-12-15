@@ -73,9 +73,6 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(self.settings.read_text(), "{broken")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class StartTest(GitRepoTestCase):
     """`start` end to end: real repos in a temp ~/dev, output text checked."""
@@ -110,3 +107,53 @@ class StartTest(GitRepoTestCase):
             code, out, _ = run("start", "--no-color")
         self.assertEqual(code, 0)
         self.assertIn("api", out)
+
+
+class GstackInstallTest(unittest.TestCase):
+    def setUp(self):
+        self.claude_dir = Path(tempfile.mkdtemp())
+
+    def test_dry_run_prints_commands_and_runs_nothing(self):
+        with mock.patch("pc_cli.main.run_step") as run_step:
+            code, out, _ = run("gstack", "install", "--dry-run",
+                               "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 0)
+        run_step.assert_not_called()
+        self.assertIn("git clone", out)
+        self.assertIn("./setup --yes --no-prefix --include", out)
+        self.assertIn("gstack-ship".removeprefix("gstack-"), out)
+
+    def test_runs_each_step_and_points_to_apply(self):
+        with mock.patch("pc_cli.main.run_step", return_value=0) as run_step:
+            code, out, _ = run("gstack", "install", "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 0)
+        self.assertEqual(run_step.call_count, 2)
+        self.assertIn("pc skills apply --write", out)
+
+    def test_stops_at_first_failing_step(self):
+        with mock.patch("pc_cli.main.run_step", return_value=1) as run_step:
+            code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 1)
+        self.assertEqual(run_step.call_count, 1)
+        self.assertIn("failed", err)
+
+    def test_refuses_a_gstack_folder_that_is_not_a_git_checkout(self):
+        (self.claude_dir / "skills" / "gstack").mkdir(parents=True)
+        with mock.patch("pc_cli.main.run_step") as run_step:
+            code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 1)
+        run_step.assert_not_called()
+        self.assertIn("not a git checkout", err)
+
+
+class ApplyHintsTest(unittest.TestCase):
+    def test_missing_gstack_skills_say_how_to_install(self):
+        claude_dir = Path(tempfile.mkdtemp())
+        code, out, _ = run("skills", "apply", "--claude-dir", str(claude_dir))
+        self.assertEqual(code, 0)
+        self.assertIn("office-hours", out)
+        self.assertIn("pc gstack install", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

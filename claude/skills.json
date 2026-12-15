@@ -9,6 +9,11 @@
     "Ship",
     "Write"
   ],
+  "install": {
+    "_comment": "How to install a local skill that `pc skills apply` can't find, by source.",
+    "gstack": "pc gstack install",
+    "standalone": "put the skill's folder in ~/.claude/skills"
+  },
   "skills": [
     {
       "subject": "Test an idea",
@@ -94,11 +99,11 @@
     {
       "subject": "Security",
       "stage": "Review",
-      "skill": "security-audit",
-      "source": "standalone",
+      "skill": "claude-security",
+      "source": "plugin:claude-security",
       "enabled": true,
-      "what": "Checks the code for security problems: secrets, injection, auth gaps, risky dependencies.",
-      "example": "Run a security audit on this repo."
+      "what": "Scans the repo, or just your branch's changes, for security bugs and double-checks each finding before reporting it.",
+      "example": "Run a security scan on this branch."
     },
     {
       "subject": "Design a new look",
