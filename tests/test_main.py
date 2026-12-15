@@ -29,7 +29,14 @@ class MainTest(unittest.TestCase):
     def test_no_command_prints_help(self):
         code, out, _ = run()
         self.assertEqual(code, 0)
-        self.assertIn("skills", out)
+        self.assertIn("pc skills apply", out)
+
+    def test_help_command_lists_every_command_with_examples(self):
+        code, out, _ = run("help", "--no-color")
+        self.assertEqual(code, 0)
+        for command in ("pc skills apply", "pc gstack install", "pc start", "pc help"):
+            self.assertIn(command, out)
+        self.assertIn("e.g. pc start --no-pull", out)
 
     def test_unknown_command_fails(self):
         with self.assertRaises(SystemExit) as ctx:
