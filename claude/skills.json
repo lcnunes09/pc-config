@@ -1,0 +1,194 @@
+{
+  "_comment": "Single source of truth for the Claude skills I keep. `pc skills` prints this list and `pc skills apply` uses it to turn every other standalone skill off. Edit here, nowhere else.",
+  "stages": [
+    "Plan",
+    "Build",
+    "Review",
+    "Design",
+    "Test",
+    "Ship",
+    "Write"
+  ],
+  "skills": [
+    {
+      "subject": "Test an idea",
+      "stage": "Plan",
+      "skill": "office-hours",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Pushes back on a product idea before any code: who it's for, the real problem, the smallest version worth building.",
+      "example": "I want to build an app that reminds people to drink water. Is it worth it?"
+    },
+    {
+      "subject": "Write the spec",
+      "stage": "Plan",
+      "skill": "to-spec",
+      "source": "plugin:matt",
+      "enabled": true,
+      "what": "Turns the conversation so far into a written spec with goals, scope and acceptance criteria.",
+      "example": "Turn what we just discussed into a spec."
+    },
+    {
+      "subject": "Split into tasks",
+      "stage": "Plan",
+      "skill": "to-tickets",
+      "source": "plugin:matt",
+      "enabled": true,
+      "what": "Breaks a spec into small, ordered tickets you can build one at a time.",
+      "example": "Split this spec into tickets."
+    },
+    {
+      "subject": "Stress-test a plan",
+      "stage": "Plan",
+      "skill": "grill-me",
+      "source": "plugin:matt",
+      "enabled": true,
+      "what": "Interviews you one hard question at a time until every gap in the plan is closed.",
+      "example": "Grill me on this plan."
+    },
+    {
+      "subject": "Review the architecture plan",
+      "stage": "Plan",
+      "skill": "plan-eng-review",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Engineering review of a plan: architecture, data flow, edge cases and the tests it needs.",
+      "example": "Review the architecture in this plan before we build."
+    },
+    {
+      "subject": "Build from the spec",
+      "stage": "Build",
+      "skill": "implement",
+      "source": "plugin:matt",
+      "enabled": true,
+      "what": "Builds a spec or ticket step by step, checking the work against it as it goes.",
+      "example": "Implement ticket 1 from the spec."
+    },
+    {
+      "subject": "Test-first coding",
+      "stage": "Build",
+      "skill": "tdd",
+      "source": "plugin:matt",
+      "enabled": true,
+      "what": "Red, green, refactor: writes a failing test first, then the smallest code that passes it.",
+      "example": "Add password reset, test-first."
+    },
+    {
+      "subject": "Debugging",
+      "stage": "Build",
+      "skill": "diagnosing-bugs",
+      "source": "plugin:matt",
+      "enabled": true,
+      "what": "Reproduces a bug, narrows down the cause, then fixes it with a regression test.",
+      "example": "The login button does nothing on Safari. Find out why."
+    },
+    {
+      "subject": "Code review",
+      "stage": "Review",
+      "skill": "review",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Reviews the current branch before merge for bugs that pass CI but break in production.",
+      "example": "Review my branch before I merge."
+    },
+    {
+      "subject": "Security",
+      "stage": "Review",
+      "skill": "security-audit",
+      "source": "standalone",
+      "enabled": true,
+      "what": "Checks the code for security problems: secrets, injection, auth gaps, risky dependencies.",
+      "example": "Run a security audit on this repo."
+    },
+    {
+      "subject": "Design a new look",
+      "stage": "Design",
+      "skill": "design-consultation",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Builds a design system from scratch: colors, type, spacing and components.",
+      "example": "Design a new look for my app."
+    },
+    {
+      "subject": "Critique app screens (on Windows)",
+      "stage": "Design",
+      "skill": "design-critique",
+      "source": "plugin:design",
+      "enabled": true,
+      "what": "Structured feedback on a screenshot or mockup: usability, hierarchy and consistency.",
+      "example": "Critique this screen. (attach a screenshot)"
+    },
+    {
+      "subject": "Fix a website's design",
+      "stage": "Design",
+      "skill": "design-review",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Audits a live site visually, then fixes what it finds with small commits.",
+      "example": "Review the design of http://localhost:3000 and fix it."
+    },
+    {
+      "subject": "Test an iOS app (on a Mac)",
+      "stage": "Test",
+      "skill": "ios-qa",
+      "source": "gstack",
+      "enabled": false,
+      "what": "QA on a real iPhone over USB. Kept off because it only works on a Mac.",
+      "example": "On a Mac: set enabled to true in claude/skills.json, run `pc skills apply --write`, then ask: QA my iOS app."
+    },
+    {
+      "subject": "Test a website",
+      "stage": "Test",
+      "skill": "qa",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Clicks through a site like a tester, finds bugs, fixes them and checks again.",
+      "example": "QA http://localhost:3000."
+    },
+    {
+      "subject": "App Store listing",
+      "stage": "Ship",
+      "skill": "app-store",
+      "source": "plugin:zizi-skills",
+      "enabled": true,
+      "what": "Writes or audits an App Store / Google Play listing: title, keywords, description, screenshots.",
+      "example": "Write the App Store listing for my app."
+    },
+    {
+      "subject": "Publish code",
+      "stage": "Ship",
+      "skill": "gstack-ship",
+      "source": "gstack",
+      "enabled": true,
+      "what": "Runs tests and review, pushes the branch and opens a pull request.",
+      "example": "Ship this."
+    },
+    {
+      "subject": "Documentation",
+      "stage": "Write",
+      "skill": "documentation",
+      "source": "plugin:engineering",
+      "enabled": true,
+      "what": "Writes READMEs, runbooks, API docs and onboarding guides.",
+      "example": "Write a README for this repo."
+    },
+    {
+      "subject": "Remove AI-sounding text",
+      "stage": "Write",
+      "skill": "unslop",
+      "source": "plugin:pstack",
+      "enabled": true,
+      "what": "Rewrites text so it stops sounding machine-written.",
+      "example": "Unslop this paragraph."
+    },
+    {
+      "subject": "Product wording in the app",
+      "stage": "Write",
+      "skill": "ux-copy",
+      "source": "plugin:design",
+      "enabled": true,
+      "what": "Writes or reviews microcopy: buttons, errors, empty states, onboarding text.",
+      "example": "What should this button say?"
+    }
+  ]
+}

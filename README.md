@@ -99,3 +99,23 @@ For a minimal setup, install Zsh and link the checkout's `zsh/.zshrc`
 to `~/.zshrc` after backing up any existing configuration.
 For the matching Windows Terminal palette, see
 [Windows Terminal setup](windows-terminal/README.md).
+
+---
+
+## `pc` command
+
+`install.sh` links `bin/pc` into `~/.local/bin`, so after `exec zsh` you can run:
+
+```bash
+pc skills                 # the Claude skills I keep, grouped by stage, with how to use each
+pc skills apply           # dry run: which local Claude Code skills would be turned off
+pc skills apply --write   # save that to ~/.claude/settings.json (a backup is made first)
+```
+
+The list lives in **`claude/skills.json`**. It is the only place to edit: `pc skills` prints it and `pc skills apply` uses it.
+
+- **gstack and standalone skills** (`/office-hours`, `/qa`, `security-audit`...) are switched on or off one by one through `skillOverrides` in Claude Code's settings.
+- **Plugin skills** (`/matt:tdd`, `/design:ux-copy`...) can only be switched off with their whole plugin, in Claude Code's `/plugin` menu or claude.ai → Settings → Capabilities.
+- If Claude Code runs on Windows rather than in WSL, point at its folder: `pc skills apply --claude-dir /mnt/c/Users/<you>/.claude`.
+
+Tests: `make test` (also run on every push by GitHub Actions).

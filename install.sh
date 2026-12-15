@@ -92,6 +92,9 @@ link_dotfiles() {
 
   mkdir -p "$HOME/.config"
   link_path "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
+
+  # pc CLI (run `pc skills`); ~/.local/bin is added to PATH in zsh/.zshrc
+  link_path "$REPO_DIR/bin/pc" "$HOME/.local/bin/pc"
 }
 
 set_default_shell() {
@@ -118,7 +121,7 @@ preflight() {
 main() {
   log "pc-config installer (repo: $REPO_DIR)"
   chmod +x "$REPO_DIR/install.sh" "$REPO_DIR/scripts/setup-welcome.sh" \
-    "$REPO_DIR/scripts/setup-ssh.sh" 2>/dev/null || true
+    "$REPO_DIR/scripts/setup-ssh.sh" "$REPO_DIR/bin/pc" 2>/dev/null || true
   require_cmd git
   require_cmd curl
   preflight
@@ -137,7 +140,7 @@ main() {
 
   set_default_shell
 
-  log "Done! Run: exec zsh"
+  log "Done! Run: exec zsh  (then try: pc skills)"
   warn "Install MesloLGS NF in Windows Terminal for prompt icons — see README.md"
 }
 
