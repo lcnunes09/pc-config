@@ -10,3 +10,7 @@ ssh/keys/
 
 # Install artifacts (cloned by install.sh, not versioned)
 .vendor/
+
+# Python bytecode (created when the pc CLI or its tests run)
+__pycache__/
+*.pyc
