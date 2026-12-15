@@ -58,11 +58,32 @@ bash ~/dev/pc-config/install.sh
 
 ---
 
+## Morning check: `sonctka start`
+
+```bash
+sonctka start            # fetch every repo in ~/dev, pull what's safe, show the rest
+sonctka start --no-pull  # same overview, but never change a repo
+sonctka start --root ~/work   # look somewhere else (or set PC_DEV_ROOT)
+```
+
+For each repo you get the branch, whether there is anything new on the remote,
+and any uncommitted or untracked files. It only pulls when that can't lose
+anything: you're on a branch, the working tree has no uncommitted changes, and
+the pull is a fast-forward. Repos with local changes, diverged branches,
+detached HEADs or fetch errors are listed under **Needs you** and left alone.
+
+`sonctka` and `pc` are the same program (`pc skills` works too). If zsh says
+`correct 'sonctka' to ...?`, the command isn't linked yet: run
+`bash ~/dev/pc-config/install.sh --cli-only`, then `rehash`.
+
+---
+
 ## Options
 
 ```bash
 ./install.sh --skip-apt   # skip apt packages
 ./install.sh --skip-ssh   # skip SSH setup
+./install.sh --cli-only   # only link the pc / sonctka commands
 PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # non-interactive
 ```
 
