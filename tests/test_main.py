@@ -112,6 +112,27 @@ class StartTest(GitRepoTestCase):
 class GstackInstallTest(unittest.TestCase):
     def setUp(self):
         self.claude_dir = Path(tempfile.mkdtemp())
+        # Pretend every tool is installed unless a test says otherwise.
+        patcher = mock.patch("pc_cli.main.shutil.which", return_value="/usr/bin/x")
+        self.which = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_missing_tools_stop_before_anything_runs(self):
+        self.which.side_effect = lambda tool: None if tool in ("bun", "unzip") else "/x"
+        with mock.patch("pc_cli.main.run_step") as run_step:
+            code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 1)
+        run_step.assert_not_called()
+        self.assertIn("unzip", err)
+        self.assertIn("sudo apt-get install -y unzip", err)
+
+    def test_dry_run_still_reports_missing_tools(self):
+        self.which.side_effect = lambda tool: None if tool in ("bun", "unzip") else "/x"
+        code, out, err = run("gstack", "install", "--dry-run",
+                             "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 0)
+        self.assertIn("unzip", err)
+        self.assertIn("git clone", out)
 
     def test_dry_run_prints_commands_and_runs_nothing(self):
         with mock.patch("pc_cli.main.run_step") as run_step:
@@ -121,7 +142,7 @@ class GstackInstallTest(unittest.TestCase):
         run_step.assert_not_called()
         self.assertIn("git clone", out)
         self.assertIn("./setup --yes --no-prefix --include", out)
-        self.assertIn("gstack-ship".removeprefix("gstack-"), out)
+        self.assertIn("design-review", out)
 
     def test_runs_each_step_and_points_to_apply(self):
         with mock.patch("pc_cli.main.run_step", return_value=0) as run_step:
@@ -153,6 +174,7 @@ class ApplyHintsTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("office-hours", out)
         self.assertIn("pc gstack install", out)
+
 
 
 if __name__ == "__main__":

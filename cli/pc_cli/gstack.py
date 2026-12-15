@@ -22,7 +22,7 @@ main.py runs them.
 """
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional, Tuple
 
 from pc_cli.catalog import Catalog
 
@@ -30,6 +30,36 @@ GSTACK_REPO = "https://github.com/garrytan/gstack.git"
 PREFIX = "gstack-"
 # The only gstack skill whose folder name itself starts with "gstack-".
 KEEPS_PREFIX = {"gstack-upgrade"}
+
+
+@dataclass(frozen=True)
+class Prerequisite:
+    """A tool gstack's setup needs. Any one name in `commands` is enough."""
+    name: str
+    commands: Tuple[str, ...]
+    apt_package: str
+
+    def fix(self) -> str:
+        return f"sudo apt-get install -y {self.apt_package}"
+
+
+# From gstack's ./setup: git to fetch it, and, only when Bun is missing,
+# curl + sha256sum (or shasum) + unzip to download and verify Bun.
+# It checks these mid-setup; checking first gives one clear message instead.
+ALWAYS_NEEDED = (Prerequisite("git", ("git",), "git"),)
+NEEDED_TO_FETCH_BUN = (
+    Prerequisite("curl", ("curl",), "curl"),
+    Prerequisite("sha256sum", ("sha256sum", "shasum"), "coreutils"),
+    Prerequisite("unzip", ("unzip",), "unzip"),
+)
+
+
+def missing_prerequisites(which: Callable[[str], Optional[str]]) -> List[Prerequisite]:
+    """Tools that aren't on PATH. `which` is shutil.which, injected for tests."""
+    needed = list(ALWAYS_NEEDED)
+    if not which("bun"):
+        needed += NEEDED_TO_FETCH_BUN
+    return [p for p in needed if not any(which(cmd) for cmd in p.commands)]
 
 
 @dataclass(frozen=True)

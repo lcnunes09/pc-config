@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from pc_cli.catalog import Catalog, Skill
-from pc_cli.gstack import GSTACK_REPO, gstack_includes, install_steps
+from pc_cli.gstack import (
+    GSTACK_REPO, gstack_includes, install_steps, missing_prerequisites)
 
 
 def make_skill(skill, source="gstack", enabled=True) -> Skill:
@@ -56,3 +57,29 @@ class InstallStepsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MissingPrerequisitesTest(unittest.TestCase):
+    """gstack's setup needs git, plus curl/sha256sum/unzip if it must fetch Bun."""
+
+    @staticmethod
+    def which_from(available):
+        return lambda tool: f"/usr/bin/{tool}" if tool in available else None
+
+    def test_nothing_missing(self):
+        which = self.which_from({"git", "bun"})
+        self.assertEqual(missing_prerequisites(which), [])
+
+    def test_git_is_always_required(self):
+        which = self.which_from({"bun"})
+        self.assertEqual([r.name for r in missing_prerequisites(which)], ["git"])
+
+    def test_bun_download_tools_needed_only_without_bun(self):
+        which = self.which_from({"git", "curl", "sha256sum"})
+        missing = missing_prerequisites(which)
+        self.assertEqual([r.name for r in missing], ["unzip"])
+        self.assertEqual(missing[0].apt_package, "unzip")
+
+    def test_shasum_counts_as_sha256sum(self):
+        which = self.which_from({"git", "curl", "shasum", "unzip"})
+        self.assertEqual(missing_prerequisites(which), [])

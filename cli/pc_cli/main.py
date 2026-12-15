@@ -23,7 +23,8 @@ from typing import List, Optional
 
 from pc_cli.catalog import CatalogError, load_catalog
 from pc_cli.git import GitRunner
-from pc_cli.gstack import Step, gstack_includes, install_steps
+from pc_cli.gstack import (
+    Step, gstack_includes, install_steps, is_installed, missing_prerequisites)
 from pc_cli.overrides import find_installed_skills, merge_overrides, plan_overrides
 from pc_cli.render import render_skills
 from pc_cli.render_repos import render_repos
@@ -172,10 +173,19 @@ def _print_missing(catalog, missing: List[str]) -> None:
 
 def cmd_gstack_install(claude_dir: Path, dry_run: bool) -> int:
     gstack_dir = claude_dir / "skills" / "gstack"
-    if gstack_dir.exists() and not (gstack_dir / ".git").exists():
+    if gstack_dir.exists() and not is_installed(gstack_dir):
         print(f"{program_name()}: {gstack_dir} exists but is not a git checkout; "
               f"move it aside and run this again.", file=sys.stderr)
         return 1
+
+    missing = missing_prerequisites(shutil.which)
+    if missing:
+        names = ", ".join(p.name for p in missing)
+        fixes = "\n".join(f"  {p.fix()}" for p in missing)
+        print(f"{program_name()}: gstack's setup needs tools that aren't installed: {names}. "
+              f"Install it first:\n{fixes}", file=sys.stderr)
+        if not dry_run:
+            return 1
 
     steps = install_steps(gstack_dir, gstack_includes(load_catalog()))
     for step in steps:

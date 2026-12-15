@@ -1,6 +1,7 @@
 zsh
 git
 curl
+unzip
 wget
 openssh-client
 fonts-powerline
