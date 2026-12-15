@@ -22,3 +22,5 @@ jobs:
         run: ./bin/pc skills --no-color
       - name: Smoke-test sonctka start (same code, second name)
         run: ./bin/sonctka start --root .. --no-pull --no-color
+      - name: Smoke-test pc help
+        run: ./bin/pc help --no-color

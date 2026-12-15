@@ -132,6 +132,7 @@ pc skills                 # the Claude skills I keep, grouped by stage, with how
 pc skills apply           # dry run: which local Claude Code skills would be turned off
 pc skills apply --write   # save that to ~/.claude/settings.json (a backup is made first)
 pc gstack install         # install gstack's skills, or update them (safe to re-run)
+pc help                   # every command, with its options and examples
 ```
 
 `pc gstack install` follows [gstack's README](https://github.com/garrytan/gstack): it clones gstack into `~/.claude/skills/gstack` (or `git pull`s it if it's already there) and runs `./setup --yes --no-prefix --include <the gstack skills in claude/skills.json>`. It needs `git`. If Bun is missing, `--yes` lets gstack's setup install its own pinned Bun, which also needs `curl`, `sha256sum` and `unzip` (all in `packages.list`); `pc gstack install` checks these first and tells you the `apt-get` line if one is missing. Add `--dry-run` to see the commands first. Afterwards run `pc skills apply --write` to switch off the gstack skills you don't use.

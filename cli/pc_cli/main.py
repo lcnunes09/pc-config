@@ -8,6 +8,7 @@ piece can be tested alone.
     pc skills apply           show which local skills would be turned off
     pc skills apply --write   save that to ~/.claude/settings.json (with a backup)
     pc gstack install         install or update gstack's skills in ~/.claude/skills
+    pc help                   every command above, with options and examples
     sonctka start             fetch my repos in ~/dev, pull what's safe, flag the rest
     sonctka start --no-pull   same overview, but change nothing
 """
@@ -23,6 +24,7 @@ from typing import List, Optional
 
 from pc_cli.catalog import CatalogError, load_catalog
 from pc_cli.git import GitRunner
+from pc_cli.help import add_command, render_help
 from pc_cli.gstack import (
     Step, gstack_includes, install_steps, is_installed, missing_prerequisites)
 from pc_cli.overrides import find_installed_skills, merge_overrides, plan_overrides
@@ -41,6 +43,10 @@ def default_dev_root() -> Path:
     return Path(os.environ.get("PC_DEV_ROOT", Path.home() / "dev"))
 
 
+# Names the CLI is installed under (bin/pc, and bin/sonctka linking to it).
+PROGRAM_NAMES = ("pc", "sonctka")
+
+
 def program_name() -> str:
     # bin/pc sets PC_PROG to the name it was called by (`pc` or `sonctka`),
     # so help and error messages use the name the person actually typed.
@@ -48,32 +54,38 @@ def program_name() -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Every command is registered here, once. `pc help` is generated from it."""
     parser = argparse.ArgumentParser(prog=program_name(),
                                      description="Helpers for my PC setup.")
     commands = parser.add_subparsers(dest="command", metavar="<command>")
 
-    skills = commands.add_parser("skills", help="list my Claude skills and how to use them")
+    skills = add_command(commands, "skills", "list my Claude skills and how to use them",
+                         examples=["skills"])
     skills.add_argument("--no-color", action="store_true", help="plain text output")
     skills_commands = skills.add_subparsers(dest="skills_command", metavar="<subcommand>")
 
-    apply = skills_commands.add_parser(
-        "apply", help="turn off every local Claude Code skill not in the list")
+    apply = add_command(skills_commands, "apply",
+                        "turn off every local Claude Code skill not in the list",
+                        examples=["skills apply", "skills apply --write"])
     apply.add_argument("--write", action="store_true",
                        help="save the change (default is a dry run)")
     apply.add_argument("--claude-dir", type=Path, default=default_claude_dir(),
                        help="Claude Code config folder (default: ~/.claude)")
 
-    gstack = commands.add_parser("gstack", help="manage gstack's Claude Code skills")
+    gstack = add_command(commands, "gstack", "manage gstack's Claude Code skills",
+                         examples=["gstack install"])
     gstack_commands = gstack.add_subparsers(dest="gstack_command", metavar="<subcommand>")
-    gstack_install = gstack_commands.add_parser(
-        "install", help="install gstack, or update it if it's already there")
+    gstack_install = add_command(gstack_commands, "install",
+                                 "install gstack, or update it if it's already there",
+                                 examples=["gstack install --dry-run", "gstack install"])
     gstack_install.add_argument("--dry-run", action="store_true",
                                 help="print the commands without running them")
     gstack_install.add_argument("--claude-dir", type=Path, default=default_claude_dir(),
                                 help="Claude Code config folder (default: ~/.claude)")
 
-    start = commands.add_parser(
-        "start", help="overview of my local repos; pulls new commits when safe")
+    start = add_command(commands, "start",
+                        "overview of my local repos; pulls new commits when safe",
+                        examples=["start", "start --no-pull", "start --root ~/code"])
     start.add_argument("--root", type=Path, default=default_dev_root(),
                        help="folder with my repos (default: ~/dev, or $PC_DEV_ROOT)")
     start.add_argument("--depth", type=int, default=DEFAULT_DEPTH,
@@ -83,8 +95,15 @@ def build_parser() -> argparse.ArgumentParser:
                        help="fetch and report only; never change a repo")
     start.add_argument("--no-color", action="store_true", help="plain text output")
 
-    commands.add_parser("help", help="show this help")
+    help_cmd = add_command(commands, "help", "show every command with examples",
+                           examples=["help"])
+    help_cmd.add_argument("--no-color", action="store_true", help="plain text output")
     return parser
+
+
+def print_full_help(parser: argparse.ArgumentParser, no_color: bool = False) -> None:
+    color = sys.stdout.isatty() and not no_color
+    sys.stdout.write(render_help(parser, program_name(), aliases=PROGRAM_NAMES, color=color))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -105,7 +124,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except CatalogError as exc:
         print(f"pc: {exc}", file=sys.stderr)
         return 1
-    parser.print_help()
+    print_full_help(parser, getattr(args, "no_color", False))
     return 0
 
 
