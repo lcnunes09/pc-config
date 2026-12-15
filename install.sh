@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # Bootstrap WSL dev environment from this repo.
-# Usage: ./install.sh [--skip-apt] [--skip-ssh]
+# Usage: ./install.sh [--skip-apt] [--skip-ssh] [--cli-only]
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKIP_APT=false
 SKIP_SSH=false
+CLI_ONLY=false
 
 for arg in "$@"; do
   case "$arg" in
     --skip-apt) SKIP_APT=true ;;
     --skip-ssh) SKIP_SSH=true ;;
+    --cli-only) CLI_ONLY=true ;;
     -h|--help)
-      echo "Usage: ./install.sh [--skip-apt] [--skip-ssh]"
+      echo "Usage: ./install.sh [--skip-apt] [--skip-ssh] [--cli-only]"
+      echo "  --cli-only  only (re)link the pc and sonctka commands, nothing else"
       exit 0
       ;;
     *)
@@ -92,9 +95,20 @@ link_dotfiles() {
 
   mkdir -p "$HOME/.config"
   link_path "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
+}
 
-  # pc CLI (run `pc skills`); ~/.local/bin is added to PATH in zsh/.zshrc
-  link_path "$REPO_DIR/bin/pc" "$HOME/.local/bin/pc"
+# Commands from bin/ (`pc skills`, `sonctka start`). ~/.local/bin is added to
+# PATH in zsh/.zshrc. If zsh offers to "correct" one of these names, the link
+# is missing: run ./install.sh --cli-only, then `rehash`.
+CLI_COMMANDS=(pc sonctka)
+
+link_cli() {
+  local cmd
+  for cmd in "${CLI_COMMANDS[@]}"; do
+    chmod +x "$REPO_DIR/bin/$cmd"
+    link_path "$REPO_DIR/bin/$cmd" "$HOME/.local/bin/$cmd"
+  done
+  log "Linked ${CLI_COMMANDS[*]} into ~/.local/bin"
 }
 
 set_default_shell() {
@@ -120,8 +134,13 @@ preflight() {
 
 main() {
   log "pc-config installer (repo: $REPO_DIR)"
+  if [[ "$CLI_ONLY" == true ]]; then
+    link_cli
+    log "Done! Run: rehash  (then try: sonctka start)"
+    return
+  fi
   chmod +x "$REPO_DIR/install.sh" "$REPO_DIR/scripts/setup-welcome.sh" \
-    "$REPO_DIR/scripts/setup-ssh.sh" "$REPO_DIR/bin/pc" 2>/dev/null || true
+    "$REPO_DIR/scripts/setup-ssh.sh" 2>/dev/null || true
   require_cmd git
   require_cmd curl
   preflight
@@ -129,6 +148,7 @@ main() {
   install_apt_packages
   install_oh_my_zsh
   link_dotfiles
+  link_cli
 
   log "Setting up welcome name..."
   bash "$REPO_DIR/scripts/setup-welcome.sh"
@@ -140,7 +160,7 @@ main() {
 
   set_default_shell
 
-  log "Done! Run: exec zsh  (then try: pc skills)"
+  log "Done! Run: exec zsh  (then try: sonctka start)"
   warn "Install MesloLGS NF in Windows Terminal for prompt icons — see README.md"
 }
 

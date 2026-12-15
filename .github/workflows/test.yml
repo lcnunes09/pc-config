@@ -20,3 +20,5 @@ jobs:
         run: make test
       - name: Smoke-test the real command
         run: ./bin/pc skills --no-color
+      - name: Smoke-test sonctka start (same code, second name)
+        run: ./bin/sonctka start --root .. --no-pull --no-color

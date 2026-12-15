@@ -1,11 +1,14 @@
 """End-to-end tests for the `pc` command: arguments in, text and exit code out."""
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
+from gitfixtures import GitRepoTestCase
 from pc_cli.main import main
 
 
@@ -72,3 +75,38 @@ class ApplyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StartTest(GitRepoTestCase):
+    """`start` end to end: real repos in a temp ~/dev, output text checked."""
+
+    def test_start_pulls_and_reports(self):
+        self.clone("api")
+        web = self.clone("web")
+        (web / "draft.txt").write_text("wip")
+        self.push_new_commit()
+        code, out, _ = run("start", "--root", str(self.dev), "--no-color")
+        self.assertEqual(code, 0)
+        self.assertIn("pulled 1 new commit", out)
+        self.assertIn("uncommitted: 1 untracked", out)
+        self.assertIn("Needs you: web", out)
+
+    def test_no_pull_changes_nothing(self):
+        api = self.clone("api")
+        self.push_new_commit()
+        code, out, _ = run("start", "--root", str(self.dev), "--no-pull", "--no-color")
+        self.assertEqual(code, 0)
+        self.assertIn("not pulled: --no-pull", out)
+        self.assertFalse((api / "new.txt").exists())
+
+    def test_missing_root_is_an_error(self):
+        code, _, err = run("start", "--root", str(self.dev / "nope"))
+        self.assertEqual(code, 1)
+        self.assertIn("is not a folder", err)
+
+    def test_root_comes_from_env_var(self):
+        self.clone("api")
+        with mock.patch.dict(os.environ, {"PC_DEV_ROOT": str(self.dev)}):
+            code, out, _ = run("start", "--no-color")
+        self.assertEqual(code, 0)
+        self.assertIn("api", out)

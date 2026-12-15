@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# pc: entry point. Finds the repo from this script's real path (it is symlinked
-# into ~/.local/bin by install.sh) and runs the Python package in cli/.
+# pc / sonctka: entry point. Finds the repo from this script's real path (it is
+# symlinked into ~/.local/bin by install.sh) and runs the Python package in cli/.
+# bin/sonctka is a symlink to this file, so both names run the same code; PC_PROG
+# tells the CLI which name was typed, for its help and error messages.
 set -euo pipefail
 REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-PYTHONPATH="$REPO_DIR/cli${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m pc_cli.main "$@"
+PC_PROG="$(basename "${BASH_SOURCE[0]}")" \
+  PYTHONPATH="$REPO_DIR/cli${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m pc_cli.main "$@"
