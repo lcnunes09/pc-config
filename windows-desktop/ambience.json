@@ -1,0 +1,20 @@
+{
+  "_comment": "Public-domain recordings from Wikimedia Commons. install.ps1 downloads each one and keeps it only if its SHA-256 matches. To change one, update url, sha256 and the credit in README.md together.",
+  "tracks": [
+    {
+      "file": "rain.ogg",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Rain_(1).ogg",
+      "sha256": "31efcbe952a3989a9276774e2d7be61a2dc98fdd785a94d1435fc19cda9a84d1"
+    },
+    {
+      "file": "cafe.ogg",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Restaurant_ambience.ogg",
+      "sha256": "0aeb1fa7a3d9647d3284e97d9880b6375b54db2eda6a517c64e3bb02ac8a51cc"
+    },
+    {
+      "file": "forest.ogg",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/20090610_0_ambience.ogg",
+      "sha256": "43848c3eda5f42829f1033112c2a91ba3e5c91b79a0532fda264c9f59856d431"
+    }
+  ]
+}

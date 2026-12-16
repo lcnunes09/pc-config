@@ -37,6 +37,8 @@ Powerlevel10k uses Nerd Font icons. On Windows only:
 
 Optional colors: [windows-terminal/README.md](windows-terminal/README.md)
 
+Optional Windows app (Gmail, focus timer, screenshots, system status): [windows-desktop/README.md](windows-desktop/README.md)
+
 ---
 
 ## After reinstall — SSH
