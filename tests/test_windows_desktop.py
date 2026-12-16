@@ -6,6 +6,7 @@ ambience track whose route and download don't agree, and syntax errors in the
 JavaScript and PowerShell files.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -66,14 +67,16 @@ class SyntaxTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("pwsh"), "PowerShell (pwsh) is not installed")
     def test_powershell_parses(self):
-        # The file path is passed as an argument, never pasted into the script.
+        # The file path goes in through an environment variable, never pasted
+        # into the script text (pwsh -Command does not fill $args).
         script = ("$errors = $null; $null = [System.Management.Automation.Language.Parser]::"
-                  "ParseFile($args[0], [ref]$null, [ref]$errors); "
+                  "ParseFile($env:PS_FILE, [ref]$null, [ref]$errors); "
                   "$errors | ForEach-Object { $_.ToString() }; exit $errors.Count")
         for path in sorted(APP.glob("*.ps1")):
             with self.subTest(path.name):
-                result = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command",
-                                         script, str(path)], capture_output=True, text=True)
+                result = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", script],
+                                        env={**os.environ, "PS_FILE": str(path)},
+                                        capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
