@@ -2,17 +2,29 @@
 import unittest
 from pathlib import Path
 
+from pc_cli.branches import BranchAction, BranchResult
+from pc_cli.github import PullRequest
 from pc_cli.render_repos import render_repos
 from pc_cli.repos import Outcome, RepoReport, RepoStatus
 
 ROOT = Path("/home/me/dev")
 
 
-def report(name, outcome, pulled=0, error="", **fields) -> RepoReport:
+def report(name, outcome, pulled=0, error="", branches=(), **fields) -> RepoReport:
     status = dict(branch="main", upstream="origin/main", ahead=0, behind=0,
                   changed=0, untracked=0)
     status.update(fields)
-    return RepoReport(ROOT / name, outcome, RepoStatus(**status), pulled, error)
+    return RepoReport(ROOT / name, outcome, RepoStatus(**status), pulled, error,
+                      list(branches))
+
+
+def pr(number=12, state="MERGED") -> PullRequest:
+    return PullRequest(number, state, f"https://github.com/me/api/pull/{number}",
+                       "feat/x", "abc")
+
+
+def branch(action, number=12, state="MERGED", error="") -> BranchResult:
+    return BranchResult("feat/x", action, pr(number, state), "main", error)
 
 
 class RenderReposTest(unittest.TestCase):
@@ -63,3 +75,47 @@ class RenderReposTest(unittest.TestCase):
         coloured = render_repos([report("api", Outcome.UP_TO_DATE)], ROOT, color=True)
         self.assertIn("\033[", coloured)
         self.assertNotIn("\033[", self.render(report("api", Outcome.UP_TO_DATE)))
+
+
+class RenderBranchesTest(unittest.TestCase):
+    def render(self, *results, gh_available=True):
+        return render_repos([report("api", Outcome.UP_TO_DATE, branches=results)],
+                            ROOT, color=False, gh_available=gh_available)
+
+    def test_deleted_branch_is_listed_and_summarised(self):
+        out = self.render(branch(BranchAction.DELETE))
+        self.assertIn("deleted feat/x (PR #12 merged)", out)
+        self.assertIn("Deleted branches: api: feat/x", out)
+        self.assertIn("All clean", out)          # tidying alone needs nothing
+
+    def test_switch_and_delete_says_where_i_am_now(self):
+        out = self.render(branch(BranchAction.SWITCH_AND_DELETE))
+        self.assertIn("switched to main and deleted feat/x (PR #12 merged)", out)
+
+    def test_merged_without_pr_info_names_main(self):
+        out = self.render(BranchResult("feat/x", BranchAction.DELETE, None, "main"))
+        self.assertIn("deleted feat/x (merged into main)", out)
+
+    def test_open_pr_is_flagged_with_its_link(self):
+        out = self.render(branch(BranchAction.OPEN_PR, 14, "OPEN"))
+        self.assertIn("feat/x: PR #14 is open, review and merge it", out)
+        self.assertIn("PRs to review and merge:", out)
+        self.assertIn("api  https://github.com/me/api/pull/14", out)
+        self.assertIn("Needs you: api", out)
+
+    def test_flags_explain_why_nothing_was_deleted(self):
+        for action, words in [
+                (BranchAction.MERGED_HAS_CHANGES, "uncommitted changes"),
+                (BranchAction.MERGED_EXTRA_COMMITS, "commits that aren't in PR #12"),
+                (BranchAction.WOULD_DELETE, "would delete feat/x"),
+                (BranchAction.FAILED, "couldn't tidy feat/x: boom")]:
+            with self.subTest(action=action):
+                out = self.render(branch(action, error="boom"))
+                self.assertIn(words, out)
+
+    def test_would_delete_does_not_need_attention(self):
+        self.assertIn("All clean", self.render(branch(BranchAction.WOULD_DELETE)))
+
+    def test_hint_when_gh_is_missing(self):
+        self.assertIn("Install the GitHub CLI", self.render(gh_available=False))
+        self.assertNotIn("GitHub CLI", self.render())

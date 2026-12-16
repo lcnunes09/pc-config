@@ -62,3 +62,35 @@ class GitRepoTestCase(unittest.TestCase):
         git(other, "pull", "-q", "--ff-only")
         commit(other, filename)
         git(other, "push", "-q", "origin", "main")
+
+
+def start_branch(repo: Path, name: str, filename: str = None) -> None:
+    """Create a branch with one commit and push it, like opening a PR."""
+    git(repo, "switch", "-q", "-c", name)
+    commit(repo, filename or f"{name.replace('/', '-')}.txt")
+    git(repo, "push", "-q", "-u", "origin", name)
+
+
+def squash_merge_on_remote(tmp: Path, branch: str) -> None:
+    """What GitHub's 'Squash and merge' does: one new commit on main with the
+    branch's changes, then the remote branch is deleted. The branch's own
+    commits never land on main, which is why `git branch --merged` misses it."""
+    other = tmp / "seed"
+    git(other, "switch", "-q", "main")
+    git(other, "pull", "-q", "--ff-only")
+    git(other, "fetch", "-q", "origin", branch)
+    git(other, "merge", "-q", "--squash", "FETCH_HEAD")
+    git(other, "commit", "-q", "-m", f"{branch} (squashed)")
+    git(other, "push", "-q", "origin", "main")
+    git(other, "push", "-q", "origin", "--delete", branch)
+
+
+def merge_on_remote(tmp: Path, branch: str) -> None:
+    """A normal merge commit (or fast-forward), then the remote branch is deleted."""
+    other = tmp / "seed"
+    git(other, "switch", "-q", "main")
+    git(other, "pull", "-q", "--ff-only")
+    git(other, "fetch", "-q", "origin", branch)
+    git(other, "merge", "-q", "--no-ff", "-m", f"Merge {branch}", "FETCH_HEAD")
+    git(other, "push", "-q", "origin", "main")
+    git(other, "push", "-q", "origin", "--delete", branch)

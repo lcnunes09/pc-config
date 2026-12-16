@@ -72,6 +72,15 @@ anything: you're on a branch, the working tree has no uncommitted changes, and
 the pull is a fast-forward. Repos with local changes, diverged branches,
 detached HEADs or fetch errors are listed under **Needs you** and left alone.
 
+It also tidies branches. A local branch whose PR is merged is deleted, and if
+you're on it, you're moved to `main` (which is then pulled). It never deletes a
+branch with uncommitted changes or with commits that aren't in the merged PR;
+those are flagged instead. If you're on a branch whose PR is still open, the
+PR link is listed under **PRs to review and merge**. Squash merges are only
+recognised through the GitHub CLI (`gh`, run `gh auth login` once); without it,
+only normally merged branches whose remote branch was deleted are tidied.
+`--no-pull` also means no branch is deleted.
+
 `sonctka` and `pc` are the same program (`pc skills` works too). If zsh says
 `correct 'sonctka' to ...?`, the command isn't linked yet: run
 `bash ~/dev/pc-config/install.sh --cli-only`, then `rehash`.

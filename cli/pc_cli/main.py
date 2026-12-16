@@ -1,7 +1,8 @@
 """Entry point for the `pc` command (also installed as `sonctka`).
 
 Only argument parsing and file/terminal I/O live here. The logic sits in
-catalog.py, render.py, overrides.py, repos.py and render_repos.py, so each
+catalog.py, render.py, overrides.py, repos.py, branches.py, github.py and
+render_repos.py, so each
 piece can be tested alone.
 
     pc skills                 list the skills I keep, grouped by stage
@@ -9,7 +10,8 @@ piece can be tested alone.
     pc skills apply --write   save that to ~/.claude/settings.json (with a backup)
     pc gstack install         install or update gstack's skills in ~/.claude/skills
     pc help                   every command above, with options and examples
-    sonctka start             fetch my repos in ~/dev, pull what's safe, flag the rest
+    sonctka start             fetch my repos in ~/dev, pull what's safe, delete
+                              merged branches, flag the rest (open PRs included)
     sonctka start --no-pull   same overview, but change nothing
 """
 import argparse
@@ -24,6 +26,7 @@ from typing import List, Optional
 
 from pc_cli.catalog import CatalogError, load_catalog
 from pc_cli.git import GitRunner
+from pc_cli.github import GhPullRequests
 from pc_cli.help import add_command, render_help
 from pc_cli.gstack import (
     Step, gstack_includes, install_steps, is_installed, missing_prerequisites)
@@ -84,7 +87,8 @@ def build_parser() -> argparse.ArgumentParser:
                                 help="Claude Code config folder (default: ~/.claude)")
 
     start = add_command(commands, "start",
-                        "overview of my local repos; pulls new commits when safe",
+                        "overview of my local repos: pulls new commits and deletes "
+                        "merged branches when safe, flags open PRs",
                         examples=["start", "start --no-pull", "start --root ~/code"])
     start.add_argument("--root", type=Path, default=default_dev_root(),
                        help="folder with my repos (default: ~/dev, or $PC_DEV_ROOT)")
@@ -92,7 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
                        help=f"how many folder levels to look for repos "
                             f"(default: {DEFAULT_DEPTH})")
     start.add_argument("--no-pull", action="store_true",
-                       help="fetch and report only; never change a repo")
+                       help="fetch and report only; no pulls, no branch deletions")
     start.add_argument("--no-color", action="store_true", help="plain text output")
 
     help_cmd = add_command(commands, "help", "show every command with examples",
@@ -137,8 +141,10 @@ def cmd_start(root: Path, depth: int, pull: bool, color: bool) -> int:
     repos = find_repos(root, depth)
     if repos:
         print(f"Fetching {len(repos)} repos...", file=sys.stderr)
-    reports = sync_all(repos, GitRunner(), pull=pull)
-    sys.stdout.write(render_repos(reports, root, color=color))
+    prs = GhPullRequests()
+    reports = sync_all(repos, GitRunner(), pull=pull, prs=prs)
+    sys.stdout.write(render_repos(reports, root, color=color,
+                                  gh_available=prs.available()))
     return 0
 
 

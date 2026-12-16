@@ -8,7 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from gitfixtures import GitRepoTestCase
+from gitfixtures import GitRepoTestCase, git, merge_on_remote, start_branch
 from pc_cli.main import main
 
 
@@ -81,7 +81,25 @@ class ApplyTest(unittest.TestCase):
 
 
 
-class StartTest(GitRepoTestCase):
+class NoGh:
+    """Stands in for GhPullRequests, so `start` tests never call GitHub."""
+
+    def for_repo(self, repo):
+        return None
+
+    def available(self):
+        return False
+
+
+class StartTestCase(GitRepoTestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch("pc_cli.main.GhPullRequests", NoGh)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class StartTest(StartTestCase):
     """`start` end to end: real repos in a temp ~/dev, output text checked."""
 
     def test_start_pulls_and_reports(self):
@@ -186,3 +204,24 @@ class ApplyHintsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StartBranchesTest(StartTestCase):
+    def test_start_deletes_a_merged_branch_and_says_so(self):
+        api = self.clone("api")
+        start_branch(api, "feat/x")
+        merge_on_remote(self.tmp, "feat/x")
+        code, out, _ = run("start", "--root", str(self.dev), "--no-color")
+        self.assertEqual(code, 0)
+        self.assertIn("switched to main and deleted feat/x (merged into main)", out)
+        self.assertIn("Deleted branches: api: feat/x", out)
+        self.assertIn("Install the GitHub CLI", out)
+        self.assertNotIn("feat/x", git(api, "branch"))
+
+    def test_no_pull_keeps_the_merged_branch(self):
+        api = self.clone("api")
+        start_branch(api, "feat/x")
+        merge_on_remote(self.tmp, "feat/x")
+        code, out, _ = run("start", "--root", str(self.dev), "--no-pull", "--no-color")
+        self.assertIn("would delete feat/x", out)
+        self.assertIn("feat/x", git(api, "branch"))
