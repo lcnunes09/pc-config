@@ -20,11 +20,11 @@ exec zsh
 
 That’s it.
 
-- Oh My Zsh + plugins
+- Oh My Zsh + plugins (each pinned to an exact upstream commit, see `ZSH_SOURCES` in `install.sh`)
 - My **Powerlevel10k** prompt
 - SSH config template
 
-`install.sh` will ask for your **sudo** password once, your **display name** for the welcome banner, and an **SSH key email** if it creates a new key.
+`install.sh` will ask for your **sudo** password once, your **display name** for the welcome banner, and an **SSH key email** and **passphrase** if it creates a new key.
 
 ---
 
@@ -44,7 +44,7 @@ Optional colors: [windows-terminal/README.md](windows-terminal/README.md)
 Private keys are **not** in this repo. Either:
 
 - **Restore** a backup of `~/.ssh` from before, or  
-- Let `install.sh` create a new key, then add it to GitHub:  
+- Let `install.sh` create a new key (it asks for a passphrase, so a copied key file is useless on its own), then add it to GitHub:  
   https://github.com/settings/ssh/new  
   (`cat ~/.ssh/id_ed25519.pub`)
 
@@ -93,7 +93,8 @@ only normally merged branches whose remote branch was deleted are tidied.
 ./install.sh --skip-apt   # skip apt packages
 ./install.sh --skip-ssh   # skip SSH setup
 ./install.sh --cli-only   # only link the pc / sonctka commands
-PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # non-interactive
+PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # fewer prompts
+SSH_ALLOW_EMPTY_PASSPHRASE=1 ./install.sh   # new SSH key without a passphrase (not recommended)
 ```
 
 ---

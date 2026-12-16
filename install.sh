@@ -8,22 +8,25 @@ SKIP_APT=false
 SKIP_SSH=false
 CLI_ONLY=false
 
-for arg in "$@"; do
-  case "$arg" in
-    --skip-apt) SKIP_APT=true ;;
-    --skip-ssh) SKIP_SSH=true ;;
-    --cli-only) CLI_ONLY=true ;;
-    -h|--help)
-      echo "Usage: ./install.sh [--skip-apt] [--skip-ssh] [--cli-only]"
-      echo "  --cli-only  only (re)link the pc and sonctka commands, nothing else"
-      exit 0
-      ;;
-    *)
-      echo "Unknown option: $arg" >&2
-      exit 1
-      ;;
-  esac
-done
+parse_args() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --skip-apt) SKIP_APT=true ;;
+      --skip-ssh) SKIP_SSH=true ;;
+      --cli-only) CLI_ONLY=true ;;
+      -h|--help)
+        echo "Usage: ./install.sh [--skip-apt] [--skip-ssh] [--cli-only]"
+        echo "  --cli-only  only (re)link the pc and sonctka commands, nothing else"
+        exit 0
+        ;;
+      *)
+        echo "Unknown option: $arg" >&2
+        exit 1
+        ;;
+    esac
+  done
+}
 
 log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!>\033[0m %s\n' "$*"; }
@@ -51,34 +54,55 @@ install_apt_packages() {
   xargs -a "$REPO_DIR/packages.list" sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq
 }
 
+# Oh My Zsh and its add-ons, each pinned to one exact upstream commit.
+# Pinning means a reinstall gets the code we already ran, not whatever is on
+# upstream's main today, and we never pipe a downloaded script into `sh`.
+# To update one: pick the new commit on GitHub, paste its full 40-char hash here.
+# Format: URL  COMMIT  DESTINATION, where ZSH means ~/.oh-my-zsh and ZSH_CUSTOM
+# means $ZSH_CUSTOM (default ~/.oh-my-zsh/custom). Oh My Zsh must stay first:
+# an existing folder counts as installed, and the add-ons live inside it.
+ZSH_SOURCES=(
+  "https://github.com/ohmyzsh/ohmyzsh.git 2dee1cb94f5221de0bc13f4f3fa3680d58207f9e ZSH"
+  "https://github.com/romkatv/powerlevel10k.git 610ca4e33874c424acf85b3a533b0a63ba92dfdb ZSH_CUSTOM/themes/powerlevel10k"
+  "https://github.com/zsh-users/zsh-autosuggestions.git 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5 ZSH_CUSTOM/plugins/zsh-autosuggestions"
+  "https://github.com/zsh-users/zsh-syntax-highlighting.git e6683f20e5c38d3e5447f45845d04ddda75d0f23 ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
+)
+
+# Download exactly REVISION of URL into DESTINATION, unless DESTINATION exists.
+# Work happens in a temp folder next to DESTINATION and is moved into place
+# only when it fully succeeded, so a failed run never leaves a half install
+# that the next run would mistake for a finished one.
+install_pinned_source() {
+  local url="$1" revision="$2" destination="$3" staging
+  if [[ -d "$destination" ]]; then
+    log "Already installed: ${destination/#$HOME/\~}"
+    return
+  fi
+  log "Installing ${url##*/} at ${revision:0:7}..."
+  mkdir -p "$(dirname "$destination")"
+  staging="$(mktemp -d "$(dirname "$destination")/.pc-config-download.XXXXXXXX")"
+  if git init -q "$staging" &&
+    git -C "$staging" remote add origin "$url" &&
+    git -C "$staging" fetch -q --depth=1 origin "$revision" &&
+    git -C "$staging" checkout -q --detach FETCH_HEAD &&
+    [[ "$(git -C "$staging" rev-parse HEAD)" == "$revision" ]] &&
+    mv -T "$staging" "$destination"; then
+    return
+  fi
+  rm -rf -- "$staging"
+  warn "Could not install $url at $revision"
+  return 1
+}
+
 install_oh_my_zsh() {
-  if [[ -d "$HOME/.oh-my-zsh" ]]; then
-    log "Oh My Zsh already installed"
-  else
-    log "Installing Oh My Zsh..."
-    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
-      sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-  fi
-
   local custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
-
-  if [[ ! -d "$custom/themes/powerlevel10k" ]]; then
-    log "Installing Powerlevel10k theme..."
-    git clone --depth=1 https://github.com/romkatv/powerlevel10k.git \
-      "$custom/themes/powerlevel10k"
-  fi
-
-  if [[ ! -d "$custom/plugins/zsh-autosuggestions" ]]; then
-    log "Installing zsh-autosuggestions..."
-    git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions \
-      "$custom/plugins/zsh-autosuggestions"
-  fi
-
-  if [[ ! -d "$custom/plugins/zsh-syntax-highlighting" ]]; then
-    log "Installing zsh-syntax-highlighting..."
-    git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting \
-      "$custom/plugins/zsh-syntax-highlighting"
-  fi
+  local entry url revision destination
+  for entry in "${ZSH_SOURCES[@]}"; do
+    read -r url revision destination <<<"$entry"
+    destination="${destination/#ZSH_CUSTOM/$custom}"
+    destination="${destination/#ZSH/$HOME/.oh-my-zsh}"
+    install_pinned_source "$url" "$revision" "$destination"
+  done
 }
 
 link_dotfiles() {
@@ -133,6 +157,7 @@ preflight() {
 }
 
 main() {
+  parse_args "$@"
   log "pc-config installer (repo: $REPO_DIR)"
   if [[ "$CLI_ONLY" == true ]]; then
     link_cli
@@ -142,7 +167,6 @@ main() {
   chmod +x "$REPO_DIR/install.sh" "$REPO_DIR/scripts/setup-welcome.sh" \
     "$REPO_DIR/scripts/setup-ssh.sh" 2>/dev/null || true
   require_cmd git
-  require_cmd curl
   preflight
 
   install_apt_packages
@@ -164,4 +188,7 @@ main() {
   warn "Install MesloLGS NF in Windows Terminal for prompt icons — see README.md"
 }
 
-main "$@"
+# Only run when executed, not when sourced (the tests load the functions).
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

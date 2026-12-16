@@ -14,3 +14,13 @@ ssh/keys/
 # Python bytecode (created when the pc CLI or its tests run)
 __pycache__/
 *.pyc
+
+# Local secrets the Windows tray/desktop apps can create next to their files.
+# Never commit these: they hold Google OAuth clients/tokens and local API keys.
+client_secret_*.json
+google-client.json*
+google-token.dpapi*
+google-setup-status.json*
+office.env
+dashboard.env
+instance.json*

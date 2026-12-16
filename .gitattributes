@@ -1,0 +1,14 @@
+# Line endings. The repo stores every text file with LF (Unix) line endings,
+# and every checkout gets LF too, even a Windows checkout whose Git is set to
+# core.autocrlf=true. Bash and zsh fail on CRLF ("$'\r': command not found"),
+# and the same files are read from WSL and from Windows (\\wsl$ or a Windows
+# clone), so one fixed answer beats each machine's own setting.
+* text=auto eol=lf
+
+# PowerShell scripts are fine with LF too, so
+# no CRLF exceptions are needed (add one for .bat/.cmd if those ever appear).
+# Mark real binaries so Git never touches them.
+*.png binary
+*.jpg binary
+*.ico binary
+*.ogg binary

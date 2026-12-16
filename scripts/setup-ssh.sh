@@ -35,7 +35,29 @@ else
     read -rp "Email for SSH key comment (e.g. you@example.com): " key_email
     key_email="${key_email:-$USER@$(hostname)}"
   fi
-  ssh-keygen -t ed25519 -C "$key_email" -f "$KEY_PATH" -N ""
+  # Create the key in a temp folder first and only link it into place once it
+  # is finished, so a cancelled or rejected run never leaves a half-made key
+  # at ~/.ssh/id_ed25519 (which later runs would treat as "already exists").
+  staging="$(mktemp -d "$SSH_DIR/.pc-config-key.XXXXXXXX")"
+  trap 'rm -f -- "$staging/key" "$staging/key.pub"; rmdir -- "$staging" 2>/dev/null || true' EXIT
+  if [[ "${SSH_ALLOW_EMPTY_PASSPHRASE:-0}" == 1 ]]; then
+    ssh-keygen -q -t ed25519 -C "$key_email" -f "$staging/key" -N ""
+  else
+    # A passphrase means a copied or leaked key file is useless on its own.
+    # ~/.ssh/config has AddKeysToAgent, so an ssh-agent only asks once a session.
+    log "Choose a passphrase to protect this key (SSH_ALLOW_EMPTY_PASSPHRASE=1 skips it)."
+    ssh-keygen -q -t ed25519 -C "$key_email" -f "$staging/key" || exit 1
+    if ssh-keygen -y -P '' -f "$staging/key" >/dev/null 2>&1; then
+      echo "The key has no passphrase. Run setup again and enter one." >&2
+      exit 1
+    fi
+  fi
+  # Hard links keep the exact file ssh-keygen wrote (and its permissions).
+  ln -- "$staging/key" "$KEY_PATH"
+  if ! ln -- "$staging/key.pub" "${KEY_PATH}.pub"; then
+    rm -f -- "$KEY_PATH"
+    exit 1
+  fi
   chmod 600 "$KEY_PATH"
   chmod 644 "${KEY_PATH}.pub"
 fi
