@@ -7,6 +7,7 @@ one row to OUTCOME_LOOK and one to _message, nothing else.
 from pathlib import Path
 from typing import List
 
+from pc_cli.branches import FLAGS, BranchAction, BranchResult
 from pc_cli.repos import Outcome, RepoReport
 from pc_cli.style import Style
 
@@ -27,12 +28,18 @@ OUTCOME_LOOK = {
 }
 
 
+GH_HINT = ("Install the GitHub CLI (sudo apt install gh, then gh auth login) so "
+           "squash-merged branches are tidied too.")
+
+
 def needs_attention(report: RepoReport) -> bool:
     has_changes = report.status is not None and report.status.has_local_changes
-    return OUTCOME_LOOK[report.outcome][2] or has_changes
+    flagged = any(b.action in FLAGS for b in report.branches)
+    return OUTCOME_LOOK[report.outcome][2] or has_changes or flagged
 
 
-def render_repos(reports: List[RepoReport], root: Path, color: bool = True) -> str:
+def render_repos(reports: List[RepoReport], root: Path, color: bool = True,
+                 gh_available: bool = True) -> str:
     style = Style(color)
     shown_root = _home_relative(root)
     if not reports:
@@ -50,16 +57,59 @@ def render_repos(reports: List[RepoReport], root: Path, color: bool = True) -> s
         icon, colour, _ = OUTCOME_LOOK[report.outcome]
         lines.append(f"  {style.paint(colour, icon)} {name:<{name_w}}  "
                      f"{style.dim(f'{branch:<{branch_w}}')}  {_message(report)}")
+        indent = " " * (4 + name_w + 2 + branch_w + 2)
         changes = _changes(report)
         if changes:
-            indent = " " * (4 + name_w + 2 + branch_w + 2)
             lines.append(indent + style.paint("yellow", changes))
+        for result in report.branches:
+            colour = "yellow" if result.action in FLAGS else "dim"
+            lines.append(indent + style.paint(colour, _branch_message(result)))
     lines.append("")
+    lines.extend(_summary(names, reports, style))
     if attention:
         lines.append(style.bold("Needs you: ") + ", ".join(attention))
     else:
         lines.append(style.paint("green", "All clean. Nothing needs you."))
+    if not gh_available:
+        lines.append(style.dim(GH_HINT))
     return "\n".join(lines) + "\n"
+
+
+def _summary(names: List[str], reports: List[RepoReport], style: Style) -> List[str]:
+    """The two lists people asked for: what was deleted, and PRs to merge."""
+    deleted = [f"{name}: {b.name}" for name, r in zip(names, reports)
+               for b in r.branches
+               if b.action in (BranchAction.DELETE, BranchAction.SWITCH_AND_DELETE)]
+    open_prs = [(name, b.pr.url) for name, r in zip(names, reports)
+                for b in r.branches if b.action is BranchAction.OPEN_PR and b.pr]
+    lines = []
+    if deleted:
+        lines.append(style.bold("Deleted branches: ") + ", ".join(deleted))
+    if open_prs:
+        width = max(len(name) for name, _ in open_prs)
+        lines.append(style.bold("PRs to review and merge:"))
+        lines.extend(f"  {name:<{width}}  {url}" for name, url in open_prs)
+    return lines
+
+
+def _branch_message(result: BranchResult) -> str:
+    name, action, pr = result.name, result.action, result.pr
+    why = f"PR #{pr.number} merged" if pr and pr.merged else f"merged into {result.default}"
+    if action is BranchAction.DELETE:
+        return f"deleted {name} ({why})"
+    if action is BranchAction.SWITCH_AND_DELETE:
+        return f"switched to {result.default} and deleted {name} ({why})"
+    if action is BranchAction.WOULD_DELETE:
+        return f"would delete {name} ({why}; not deleted: --no-pull)"
+    if action is BranchAction.OPEN_PR:
+        return f"{name}: PR #{pr.number} is open, review and merge it: {pr.url}"
+    if action is BranchAction.MERGED_HAS_CHANGES:
+        return (f"{name}: {why}, but you have uncommitted changes; "
+                "commit or stash them, then run again")
+    if action is BranchAction.MERGED_EXTRA_COMMITS:
+        return (f"{name}: has commits that aren't in PR #{pr.number} (merged); "
+                "not deleted, check them")
+    return f"couldn't tidy {name}: {result.error}"   # FAILED
 
 
 def _message(report: RepoReport) -> str:

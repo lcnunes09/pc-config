@@ -5,19 +5,22 @@ The module is split into small pieces with one job each:
     find_repos(root)        which folders are git repos
     parse_status(text)      git's machine-readable status -> RepoStatus  (pure)
     decide(status, pull)    the "is it safe to pull?" policy -> Outcome  (pure)
-    sync_repo(path, git)    runs the steps above against one real repo
+    sync_repo(path, git)    runs the steps above against one real repo, after
+                            tidying merged branches (branches.py)
     sync_all(paths, git)    does that for every repo, a few at a time
 
 The pure functions hold all the rules, so most behaviour is tested without
 touching git at all; sync_repo is tested against real temp repos.
 """
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import List, Optional
 
+from pc_cli.branches import BranchAction, BranchResult, clean_branches
 from pc_cli.git import GitError, GitRunner
+from pc_cli.github import NoPullRequests, PullRequestSource
 
 DEFAULT_DEPTH = 2  # ~/dev/<repo> and ~/dev/<group>/<repo>
 
@@ -59,6 +62,7 @@ class RepoReport:
     status: Optional[RepoStatus] = None   # None only when UNREADABLE
     pulled: int = 0                       # commits brought in by the pull
     error: str = ""
+    branches: List[BranchResult] = field(default_factory=list)  # cleaned or flagged
 
 
 def find_repos(root: Path, depth: int = DEFAULT_DEPTH) -> List[Path]:
@@ -125,28 +129,48 @@ def read_status(repo: Path, git: GitRunner) -> RepoStatus:
     return parse_status(git.run(repo, "status", "--porcelain=v2", "--branch"))
 
 
-def sync_repo(repo: Path, git: GitRunner, pull: bool = True) -> RepoReport:
-    """Fetch, then fast-forward if decide() says so. Never raises for git
-    problems: every failure becomes an Outcome so one bad repo can't stop the run."""
+def sync_repo(repo: Path, git: GitRunner, pull: bool = True,
+              prs: PullRequestSource = NoPullRequests()) -> RepoReport:
+    """Fetch, tidy merged branches, then fast-forward if decide() says so.
+
+    Branches come first on purpose: if I'm on a merged branch, we switch to
+    main, and the pull step below then brings main up to date.
+    Never raises for git problems: every failure becomes an Outcome, so one
+    bad repo can't stop the run."""
     try:
         fetch_error = _fetch(repo, git)
         status = read_status(repo, git)
     except GitError as exc:
         return RepoReport(repo, Outcome.UNREADABLE, error=str(exc))
     if fetch_error:
+        # Stale remote info: don't decide anything about branches from it.
         return RepoReport(repo, Outcome.FETCH_FAILED, status, error=fetch_error)
+
+    branches = _clean_branches(repo, git, prs, status, pull)
+    if any(b.action is BranchAction.SWITCH_AND_DELETE for b in branches):
+        status = read_status(repo, git)
 
     outcome = decide(status, pull)
     if outcome is not Outcome.PULL:
-        return RepoReport(repo, outcome, status)
+        return RepoReport(repo, outcome, status, branches=branches)
     try:
         # merge --ff-only, not `git pull`: we already fetched, and this ignores
         # any pull.rebase setting, so it can only move the branch forward.
         git.run(repo, "merge", "--ff-only", "--quiet", "@{upstream}")
         return RepoReport(repo, Outcome.PULLED, read_status(repo, git),
-                          pulled=status.behind or 0)
+                          pulled=status.behind or 0, branches=branches)
     except GitError as exc:
-        return RepoReport(repo, Outcome.PULL_FAILED, status, error=str(exc))
+        return RepoReport(repo, Outcome.PULL_FAILED, status, error=str(exc),
+                          branches=branches)
+
+
+def _clean_branches(repo: Path, git: GitRunner, prs: PullRequestSource,
+                    status: RepoStatus, pull: bool) -> List[BranchResult]:
+    try:
+        return clean_branches(repo, git, prs, current=status.branch,
+                              current_has_changes=status.changed > 0, pull=pull)
+    except GitError:
+        return []   # can't list branches: skip tidying, the overview still works
 
 
 def _fetch(repo: Path, git: GitRunner) -> str:
@@ -154,15 +178,18 @@ def _fetch(repo: Path, git: GitRunner) -> str:
     A repo with no remote at all has nothing to fetch, which is not an error."""
     try:
         if git.run(repo, "remote").strip():
-            git.run(repo, "fetch", "--all", "--quiet")
+            # --prune drops remote branches deleted on GitHub (e.g. after a
+            # merge), so their local branches show up as "gone".
+            git.run(repo, "fetch", "--all", "--prune", "--quiet")
         return ""
     except GitError as exc:
         return str(exc)
 
 
 def sync_all(repos: List[Path], git: GitRunner, pull: bool = True,
+             prs: PullRequestSource = NoPullRequests(),
              workers: int = 8) -> List[RepoReport]:
     """sync_repo for each repo, several at once (fetching is mostly waiting
     on the network). Results come back in the same order as `repos`."""
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(lambda repo: sync_repo(repo, git, pull), repos))
+        return list(pool.map(lambda repo: sync_repo(repo, git, pull, prs), repos))
