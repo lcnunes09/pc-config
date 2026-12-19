@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# pc / sonctka: entry point. Finds the repo from this script's real path (it is
+# pc: entry point. Finds the repo from this script's real path (it is
 # symlinked into ~/.local/bin by install.sh) and runs the Python package in cli/.
-# bin/sonctka is a symlink to this file, so both names run the same code; PC_PROG
-# tells the CLI which name was typed, for its help and error messages.
+# PC_PROG tells the CLI which name was typed, so a symlink under another name
+# (say ~/.local/bin/mypc -> bin/pc) shows that name in help and errors.
 set -euo pipefail
 REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 PC_PROG="$(basename "${BASH_SOURCE[0]}")" \

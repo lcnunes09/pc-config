@@ -2,9 +2,11 @@
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
-from pc_cli.catalog import CatalogError, Skill, load_catalog, REPO_CATALOG
+from pc_cli.catalog import (
+    CatalogError, Skill, catalog_path, load_catalog, user_catalog_path, REPO_CATALOG)
 
 
 def write_catalog(data: dict) -> Path:
@@ -93,6 +95,38 @@ class LoadCatalogTest(unittest.TestCase):
         self.assertEqual(len(catalog.skills), 20)
         off = [s.skill for s in catalog.skills if not s.enabled]
         self.assertEqual(off, ["ios-qa"])
+
+
+class CatalogPathTest(unittest.TestCase):
+    """Your own list lives outside the repo, so forks never commit it."""
+
+    def test_user_file_sits_in_the_xdg_config_folder(self):
+        self.assertEqual(user_catalog_path({"XDG_CONFIG_HOME": "/cfg"}, Path("/h")),
+                         Path("/cfg/pc-config/skills.json"))
+        self.assertEqual(user_catalog_path({}, Path("/h")),
+                         Path("/h/.config/pc-config/skills.json"))
+
+    def test_env_variable_names_any_file(self):
+        self.assertEqual(user_catalog_path({"PC_SKILLS_FILE": "/x/mine.json"}, Path("/h")),
+                         Path("/x/mine.json"))
+
+    def test_uses_the_user_file_when_it_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = Path(tmp) / "pc-config" / "skills.json"
+            env = {"XDG_CONFIG_HOME": tmp}
+            self.assertEqual(catalog_path(env, Path(tmp)), REPO_CATALOG)
+            mine.parent.mkdir()
+            mine.write_text("{}", encoding="utf-8")
+            self.assertEqual(catalog_path(env, Path(tmp)), mine)
+
+    def test_load_catalog_without_a_path_reads_the_user_file(self):
+        data = {"stages": ["Build"], "skills": [skill_entry()]}
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = Path(tmp) / "mine.json"
+            mine.write_text(json.dumps(data), encoding="utf-8")
+            with unittest.mock.patch.dict("os.environ", {"PC_SKILLS_FILE": str(mine)}):
+                catalog = load_catalog()
+        self.assertEqual([s.skill for s in catalog.skills], ["diagnosing-bugs"])
 
 
 if __name__ == "__main__":

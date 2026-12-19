@@ -1,0 +1,8 @@
+# Keeps the GitHub Actions used in CI up to date (security fixes included).
+# Dependabot opens a PR when a new version is out; CI checks it like any change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

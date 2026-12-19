@@ -11,7 +11,7 @@ from pc_cli.style import Style
 def render_skills(catalog: Catalog, color: bool = True) -> str:
     style = Style(color)
     lines: List[str] = [
-        style.bold("Claude skills I keep"),
+        style.bold("Claude skills to keep"),
         style.dim("Type the command in Claude Code, or just ask in plain words."),
         "",
     ]

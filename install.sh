@@ -15,7 +15,7 @@ for arg in "$@"; do
     --cli-only) CLI_ONLY=true ;;
     -h|--help)
       echo "Usage: ./install.sh [--skip-apt] [--skip-ssh] [--cli-only]"
-      echo "  --cli-only  only (re)link the pc and sonctka commands, nothing else"
+      echo "  --cli-only  only (re)link the pc command, nothing else"
       exit 0
       ;;
     *)
@@ -97,10 +97,11 @@ link_dotfiles() {
   link_path "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
 }
 
-# Commands from bin/ (`pc skills`, `sonctka start`). ~/.local/bin is added to
+# Commands from bin/ (`pc skills`, `pc start`). ~/.local/bin is added to
 # PATH in zsh/.zshrc. If zsh offers to "correct" one of these names, the link
 # is missing: run ./install.sh --cli-only, then `rehash`.
-CLI_COMMANDS=(pc sonctka)
+# Want another name for pc? Add `alias myname=pc` to ~/.zshrc.local.
+CLI_COMMANDS=(pc)
 
 link_cli() {
   local cmd
@@ -109,6 +110,22 @@ link_cli() {
     link_path "$REPO_DIR/bin/$cmd" "$HOME/.local/bin/$cmd"
   done
   log "Linked ${CLI_COMMANDS[*]} into ~/.local/bin"
+  prune_stale_cli_links
+}
+
+# Removes links in ~/.local/bin that point into this repo's bin/ at a file that
+# no longer exists (a command that was renamed or removed). Links to anything
+# else are never touched.
+prune_stale_cli_links() {
+  local link target
+  for link in "$HOME/.local/bin"/*; do
+    [[ -L "$link" && ! -e "$link" ]] || continue
+    target="$(readlink "$link")"
+    if [[ "$target" == "$REPO_DIR/bin/"* ]]; then
+      rm -f "$link"
+      log "Removed stale link $link (its command is gone from bin/)"
+    fi
+  done
 }
 
 set_default_shell() {
@@ -136,7 +153,7 @@ main() {
   log "pc-config installer (repo: $REPO_DIR)"
   if [[ "$CLI_ONLY" == true ]]; then
     link_cli
-    log "Done! Run: rehash  (then try: sonctka start)"
+    log "Done! Run: rehash  (then try: pc start)"
     return
   fi
   chmod +x "$REPO_DIR/install.sh" "$REPO_DIR/scripts/setup-welcome.sh" \
@@ -160,7 +177,7 @@ main() {
 
   set_default_shell
 
-  log "Done! Run: exec zsh  (then try: sonctka start)"
+  log "Done! Run: exec zsh  (then try: pc start)"
   warn "Install MesloLGS NF in Windows Terminal for prompt icons — see README.md"
 }
 

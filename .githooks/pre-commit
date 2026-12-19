@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Pre-commit hook: runs before every `git commit` in this repo.
+# Installed with `make hooks` (sets git's core.hooksPath to .githooks).
+#
+# This repo is public, so a commit is a publication. The hook stops a commit
+# that would publish a secret or personal data, while it is still only on your
+# machine and the fix is just an edit. CI runs the same checks again, because a
+# hook can be skipped (`git commit --no-verify`) or never installed.
+set -euo pipefail
+REPO_DIR="$(git rev-parse --show-toplevel)"
+
+# 1. Our own check: personal data and common secret shapes, on the staged files.
+PYTHONPATH="$REPO_DIR/cli" python3 -m pc_cli.guard --staged --repo "$REPO_DIR"
+
+# 2. gitleaks knows hundreds of real token formats. Optional locally, always run in CI.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --no-banner
+else
+  echo "pre-commit: gitleaks not installed; skipping it here (CI still runs it)." >&2
+fi

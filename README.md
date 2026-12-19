@@ -1,155 +1,198 @@
 # pc-config
 
-My WSL shell setup in one repo: zsh, Oh My Zsh, Powerlevel10k, welcome messages, and SSH.
+A ready-made zsh setup for Ubuntu on Windows (WSL), installed with one command:
+Oh My Zsh, the Powerlevel10k prompt, a time-of-day welcome banner, an SSH
+config, and `pc`, a small helper command for your repos and Claude Code skills.
+
+It's built to be **forked**: everything personal (your name, your settings, your
+skills list) lives in files outside the repo, so your fork stays easy to update.
+
+Works on Ubuntu under WSL. Plain Ubuntu works too; the Windows Terminal parts
+just don't apply.
 
 ---
 
-## Fresh WSL — one command
+## What it changes on your machine
 
-After installing Ubuntu:
+Read this before running a script from the internet. `install.sh`:
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Installs apt packages | system | The list is in [`packages.list`](packages.list). Needs `sudo` once. Skip with `--skip-apt`. |
+| Installs Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting | `~/.oh-my-zsh` | Skipped if already there. |
+| **Replaces** `~/.zshrc` and `~/.p10k.zsh` with links to this repo | `~` | Back up your own first if you have them. |
+| Links the welcome banner, themes and Starship config | `~/.oh-my-zsh/custom`, `~/.config/starship.toml` | |
+| Creates `~/.zshrc.local` from the example and asks for a display name | `~` | Your personal file. Never committed. |
+| Copies an SSH config, and creates an Ed25519 key if you have none | `~/.ssh` | An existing `~/.ssh/config` or key is never overwritten. Skip with `--skip-ssh`. |
+| Links the `pc` command | `~/.local/bin/pc` | Also removes links there that point at commands this repo no longer has. |
+| Sets your default shell to zsh | your account | May ask for your password. |
+
+It is safe to run again: every step checks what is already there.
+
+---
+
+## Quick start
+
+1. **Fork** this repo on GitHub (button at the top right), so you can keep your own changes.
+2. Clone your fork and run the installer (replace `<you>` with your GitHub username):
+
+   ```bash
+   git clone https://github.com/<you>/pc-config.git ~/dev/pc-config
+   bash ~/dev/pc-config/install.sh
+   exec zsh
+   ```
+
+3. **Windows only, for prompt icons:** install the
+   [MesloLGS NF](https://github.com/romkatv/powerlevel10k#meslo-nerd-font-patched-for-powerlevel10k)
+   font (all 4 `.ttf` files), then in Windows Terminal → Settings → your Ubuntu
+   profile → **Font**, pick `MesloLGS NF`. Optional colours:
+   [windows-terminal/README.md](windows-terminal/README.md).
+
+Installer options:
 
 ```bash
-git clone https://github.com/lcnunes09/pc-config.git ~/dev/pc-config && bash ~/dev/pc-config/install.sh
+./install.sh --skip-apt   # don't install apt packages
+./install.sh --skip-ssh   # don't touch ~/.ssh
+./install.sh --cli-only   # only (re)link the pc command
+PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # no questions asked
 ```
 
-Then reload the shell:
+---
 
-```bash
-exec zsh
+## Make it yours
+
+Personal settings go in files outside the repo, so `git pull` from the
+original never conflicts with them.
+
+| To change | Edit | In git? |
+| --- | --- | --- |
+| Your display name, host name, theme, git identity, aliases | `~/.zshrc.local` (example: [`zsh/.zshrc.local.example`](zsh/.zshrc.local.example)) | No |
+| Your own name for the `pc` command | `~/.zshrc.local`: `alias myname=pc` | No |
+| Your Claude skills list | `~/.config/pc-config/skills.json` (copy [`claude/skills.json`](claude/skills.json) there first) | No |
+| Where `pc start` looks for repos | `export PC_DEV_ROOT=~/code` in `~/.zshrc.local` | No |
+| Welcome messages | [`zsh/custom/welcome-messages.zsh`](zsh/custom/welcome-messages.zsh) | Yes, in your fork |
+| The prompt | run `p10k configure` (saves to `zsh/.p10k.zsh`). See [docs/POWERLEVEL10K.md](docs/POWERLEVEL10K.md) | Yes, in your fork |
+| apt packages | [`packages.list`](packages.list) | Yes, in your fork |
+
+### Dark Night Purple theme
+
+A two-line violet prompt with git status, a clock, and a startup banner with the
+time and a random quote. The right side also shows failures, commands that took
+two seconds or more, and background jobs. To use it, add to `~/.zshrc.local`:
+
+```zsh
+export PC_CONFIG_THEME=dark-night-purple
+# export PC_WELCOME_NAME="Your Name"   # optional
+# export PC_WELCOME_HOST="Your Host"   # optional
 ```
 
-That’s it.
-
-- Oh My Zsh + plugins
-- My **Powerlevel10k** prompt
-- SSH config template
-
-`install.sh` will ask for your **sudo** password once, your **display name** for the welcome banner, and an **SSH key email** if it creates a new key.
+Open a new terminal to see it. It needs only zsh. The matching Windows Terminal
+palette is in [windows-terminal/README.md](windows-terminal/README.md).
 
 ---
 
-## One-time on Windows (for prompt icons)
-
-Powerlevel10k uses Nerd Font icons. On Windows only:
-
-1. Install [MesloLGS NF](https://github.com/romkatv/powerlevel10k#meslo-nerd-font-patched-for-powerlevel10k) (all 4 `.ttf` files)
-2. Windows Terminal → Settings → your Ubuntu profile → **Font** → `MesloLGS NF`
-
-Optional colors: [windows-terminal/README.md](windows-terminal/README.md)
-
----
-
-## After reinstall — SSH
-
-Private keys are **not** in this repo. Either:
-
-- **Restore** a backup of `~/.ssh` from before, or  
-- Let `install.sh` create a new key, then add it to GitHub:  
-  https://github.com/settings/ssh/new  
-  (`cat ~/.ssh/id_ed25519.pub`)
-
----
-
-## Already cloned? Re-run install
+## The `pc` command
 
 ```bash
-bash ~/dev/pc-config/install.sh
+pc help                   # every command, with options and examples
+pc start                  # morning check of every repo in ~/dev (see below)
+pc skills                 # your Claude skills list, grouped by stage
+pc skills apply           # dry run: which local Claude Code skills would be turned off
+pc skills apply --write   # save that to ~/.claude/settings.json (a backup is made first)
+pc gstack install         # install or update gstack's Claude Code skills
 ```
 
----
+If zsh says `correct 'pc' to 'cp'?`, the command isn't linked yet: run
+`bash ~/dev/pc-config/install.sh --cli-only`, then `rehash`.
 
-## Morning check: `sonctka start`
+### `pc start`: morning check of your repos
 
 ```bash
-sonctka start            # fetch every repo in ~/dev, pull what's safe, show the rest
-sonctka start --no-pull  # same overview, but never change a repo
-sonctka start --root ~/work   # look somewhere else (or set PC_DEV_ROOT)
+pc start                  # fetch every repo in ~/dev, pull what's safe, show the rest
+pc start --no-pull        # same overview, but never change a repo
+pc start --root ~/work    # look somewhere else (or set PC_DEV_ROOT)
 ```
 
 For each repo you get the branch, whether there is anything new on the remote,
 and any uncommitted or untracked files. It only pulls when that can't lose
-anything: you're on a branch, the working tree has no uncommitted changes, and
-the pull is a fast-forward. Repos with local changes, diverged branches,
-detached HEADs or fetch errors are listed under **Needs you** and left alone.
+anything: you're on a branch, there are no uncommitted changes, and the pull is
+a fast-forward. Repos with local changes, diverged branches, detached HEADs or
+fetch errors are listed under **Needs you** and left alone.
 
 It also tidies branches. A local branch whose PR is merged is deleted, and if
 you're on it, you're moved to `main` (which is then pulled). It never deletes a
-branch with uncommitted changes or with commits that aren't in the merged PR;
-those are flagged instead. If you're on a branch whose PR is still open, the
-PR link is listed under **PRs to review and merge**. Squash merges are only
-recognised through the GitHub CLI (`gh`, run `gh auth login` once); without it,
-only normally merged branches whose remote branch was deleted are tidied.
-`--no-pull` also means no branch is deleted.
+branch with uncommitted changes or with commits that aren't in the merged PR.
+If your current branch has an open PR, its link is listed under **PRs to review
+and merge**. Squash merges are only recognised with the GitHub CLI (`gh`, run
+`gh auth login` once). `--no-pull` also means no branch is deleted.
 
-`sonctka` and `pc` are the same program (`pc skills` works too). If zsh says
-`correct 'sonctka' to ...?`, the command isn't linked yet: run
-`bash ~/dev/pc-config/install.sh --cli-only`, then `rehash`.
+### `pc skills`: the Claude Code skills you keep
 
----
+The list is a JSON file. The repo ships a starter list in
+[`claude/skills.json`](claude/skills.json); to keep your own, copy it to
+`~/.config/pc-config/skills.json` and edit the copy (or point `PC_SKILLS_FILE`
+at any file). `pc skills` prints it and `pc skills apply` uses it.
 
-## Options
+- **gstack and standalone skills** (`/office-hours`, `/qa`...) are switched on or
+  off one by one through `skillOverrides` in Claude Code's settings.
+- **Plugin skills** (`/design:ux-copy`...) can only be switched off with their
+  whole plugin, in Claude Code's `/plugin` menu or claude.ai → Settings →
+  Capabilities.
+- If Claude Code runs on Windows rather than in WSL, point at its folder:
+  `pc skills apply --claude-dir /mnt/c/Users/<you>/.claude`.
 
-```bash
-./install.sh --skip-apt   # skip apt packages
-./install.sh --skip-ssh   # skip SSH setup
-./install.sh --cli-only   # only link the pc / sonctka commands
-PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # non-interactive
-```
-
----
-
-## Personal tweaks
-
-Your **display name** is stored in `~/.zshrc.local` as `PC_WELCOME_NAME`. Change it anytime:
-
-```bash
-# edit ~/.zshrc.local, or re-run:
-bash ~/dev/pc-config/scripts/setup-welcome.sh
-```
-
-To change the welcome messages, edit `zsh/custom/welcome-messages.zsh` in this repo.
-
-To change the prompt later: run `p10k configure` (saves into `zsh/.p10k.zsh` via symlink). Details: [docs/POWERLEVEL10K.md](docs/POWERLEVEL10K.md).
-
-## Dark Night Purple
-
-Add the following to `~/.zshrc.local` to enable the two-line violet prompt with Git branch and change indicators, a right-hand
-clock, and a startup banner with local time and a random quote. The right-hand
-prompt also shows failures, commands lasting at least two seconds, and active jobs.
-
-```zsh
-export PC_CONFIG_THEME=dark-night-purple
-# Optional display overrides
-# export PC_WELCOME_NAME="Your Name"
-# export PC_WELCOME_HOST="Your Host"
-```
-
-Open a new Zsh session to apply it. The theme works with Zsh alone.
-For a minimal setup, install Zsh and link the checkout's `zsh/.zshrc`
-to `~/.zshrc` after backing up any existing configuration.
-For the matching Windows Terminal palette, see
-[Windows Terminal setup](windows-terminal/README.md).
+`pc gstack install` follows [gstack's README](https://github.com/garrytan/gstack):
+it clones gstack into `~/.claude/skills/gstack` (or pulls it if it's already
+there) and runs its setup for the gstack skills in your list. It checks its
+prerequisites first and prints the `apt-get` line if one is missing. Add
+`--dry-run` to see the commands first. Then run `pc skills apply --write` to
+switch off the gstack skills you don't use.
 
 ---
 
-## `pc` command
-
-`install.sh` links `bin/pc` into `~/.local/bin`, so after `exec zsh` you can run:
+## How to undo it
 
 ```bash
-pc skills                 # the Claude skills I keep, grouped by stage, with how to use each
-pc skills apply           # dry run: which local Claude Code skills would be turned off
-pc skills apply --write   # save that to ~/.claude/settings.json (a backup is made first)
-pc gstack install         # install gstack's skills, or update them (safe to re-run)
-pc help                   # every command, with its options and examples
+rm ~/.zshrc ~/.p10k.zsh ~/.local/bin/pc        # links into this repo
+rm ~/.oh-my-zsh/custom/welcome*.zsh ~/.oh-my-zsh/custom/themes/pc-config.zsh-theme
+rm ~/.config/starship.toml
+chsh -s /bin/bash                             # back to bash
 ```
 
-`pc gstack install` follows [gstack's README](https://github.com/garrytan/gstack): it clones gstack into `~/.claude/skills/gstack` (or `git pull`s it if it's already there) and runs `./setup --yes --no-prefix --include <the gstack skills in claude/skills.json>`. It needs `git`. If Bun is missing, `--yes` lets gstack's setup install its own pinned Bun, which also needs `curl`, `sha256sum` and `unzip` (all in `packages.list`); `pc gstack install` checks these first and tells you the `apt-get` line if one is missing. Add `--dry-run` to see the commands first. Afterwards run `pc skills apply --write` to switch off the gstack skills you don't use.
+Then restore your own `~/.zshrc` if you had one. `~/.oh-my-zsh`, `~/.ssh` and
+`~/.zshrc.local` are left for you to keep or delete.
 
-The list lives in **`claude/skills.json`**. It is the only place to edit: `pc skills` prints it and `pc skills apply` uses it.
+---
 
-- **gstack and standalone skills** (`/office-hours`, `/qa`, `security-audit`...) are switched on or off one by one through `skillOverrides` in Claude Code's settings.
-- **Plugin skills** (`/matt:tdd`, `/design:ux-copy`...) can only be switched off with their whole plugin, in Claude Code's `/plugin` menu or claude.ai → Settings → Capabilities.
-- If Claude Code runs on Windows rather than in WSL, point at its folder: `pc skills apply --claude-dir /mnt/c/Users/<you>/.claude`.
+## Security notes
 
-Tests: `make test` (also run on every push by GitHub Actions).
+- Private SSH keys are never stored in this repo, and `.gitignore` blocks key
+  files, `.env` files and `*.local` files.
+- The key `install.sh` creates has **no passphrase**. To add one:
+  `ssh-keygen -p -f ~/.ssh/id_ed25519`.
+- After a reinstall, restore your old `~/.ssh` backup, or add the new public key
+  (`cat ~/.ssh/id_ed25519.pub`) at https://github.com/settings/ssh/new.
+
+---
+
+## Contributing and keeping your fork public-safe
+
+This repo is public, so it guards itself against leaking personal data:
+
+```bash
+make test       # run the tests
+make check      # tests + the public-repo guard (what CI runs)
+make hooks      # run the guard before every commit
+```
+
+The guard fails on secrets (keys, tokens), real email addresses and home folder
+paths with a real user name. To also catch your own names, put one word per line
+in `.public-guard.local` (gitignored). In CI, put the same words, comma
+separated, in an Actions secret named `PUBLIC_GUARD_WORDS`. CI also runs
+[gitleaks](https://github.com/gitleaks/gitleaks) over the full history.
+
+Rules for changes, for people and AI agents alike, are in [AGENTS.md](AGENTS.md).
+In short: keep it generic, keep personal values out of git, and update this
+README in the same pull request as the change.
+
+Licensed under [MIT](LICENSE).

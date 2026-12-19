@@ -30,12 +30,12 @@ class WalkTest(unittest.TestCase):
 
 class RenderHelpTest(unittest.TestCase):
     def test_examples_use_the_typed_program_name(self):
-        out = render_help(tiny_parser(), "sonctka", color=False)
-        self.assertIn("sonctka top --flag", out)
+        out = render_help(tiny_parser(), "mypc", color=False)
+        self.assertIn("mypc top --flag", out)
 
     def test_mentions_other_names(self):
-        out = render_help(tiny_parser(), "pc", aliases=("pc", "sonctka"), color=False)
-        self.assertIn("Also runs as: sonctka.", out)
+        out = render_help(tiny_parser(), "pc", aliases=("pc", "mypc"), color=False)
+        self.assertIn("Also runs as: mypc.", out)
 
 
 class RealCliHelpTest(unittest.TestCase):

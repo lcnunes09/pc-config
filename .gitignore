@@ -14,3 +14,6 @@ ssh/keys/
 # Python bytecode (created when the pc CLI or its tests run)
 __pycache__/
 *.pyc
+
+# Your personal words for the public-repo guard (one per line). Never commit it.
+.public-guard.local

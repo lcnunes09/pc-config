@@ -7,6 +7,9 @@
 # git config --global user.name "Your Name"
 # git config --global user.email "you@example.com"
 
+# Optional: your own name for the pc command
+# alias myname=pc
+
 # Optional: use Starship instead of Powerlevel10k
 # export USE_STARSHIP=1
 

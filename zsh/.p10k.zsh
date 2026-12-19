@@ -31,7 +31,7 @@
   # The list of segments shown on the left. Fill it with the most important segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
     os_icon                 # os identifier
-    context                 # hostname (e.g. Beskar)
+    context                 # hostname
     dir                     # current directory
     vcs                     # git status
     prompt_char             # prompt symbol
@@ -906,7 +906,7 @@
   typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%B%n@%m'
   # Context format when in SSH without privileges: user@hostname.
   typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_TEMPLATE='%n@%m'
-  # Default: show hostname only (WSL reports Windows host as %m, e.g. Beskar).
+  # Default: show hostname only (on WSL, %m is the Windows computer name).
   typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%m'
   typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO,ROOT}_TEMPLATE='%n@%m'
 
@@ -1492,7 +1492,7 @@
   #     '*:*test*:*'  TEST
   #     '*'           DEFAULT)
   #
-  # If your current Google application credentials is "service_account deathray-testing x@y.com",
+  # If your current Google application credentials is "service_account deathray-testing x@example.com",
   # its class is TEST because it doesn't match the pattern '* *prod* *' but does match '* *test* *'.
   #
   # You can define different colors, icons and content expansions for different classes:
