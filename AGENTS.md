@@ -47,7 +47,13 @@ remove it from history, forks or closed pull requests.
 
 ## Useful commands
 
-```bash
-make check    # tests + public-repo guard (what CI runs, minus gitleaks)
-make hooks    # install the pre-commit hook
-```
+- `make check`: tests plus the public-repo guard (what CI runs, minus gitleaks).
+- `make hooks`: install the pre-commit hook.
+
+## Writing docs
+
+Commands that people copy into a terminal go in a ```` ```bash ```` block with
+no `# comments`, not even on a line of their own: zsh without
+INTERACTIVE_COMMENTS runs `#` as a word, so `exec zsh  # reload` kills the
+terminal. Explain commands in the text or a table outside the block.
+`tests/test_readme.py` enforces this for README.md and AGENTS.md.
