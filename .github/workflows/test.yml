@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: CI only needs to read the code.
 permissions:
   contents: read
 
@@ -20,7 +21,34 @@ jobs:
         run: make test
       - name: Smoke-test the real command
         run: ./bin/pc skills --no-color
-      - name: Smoke-test sonctka start (same code, second name)
-        run: ./bin/sonctka start --root .. --no-pull --no-color
+      - name: Smoke-test pc start
+        run: ./bin/pc start --root .. --no-pull --no-color
       - name: Smoke-test pc help
         run: ./bin/pc help --no-color
+
+  # This repo is public and meant to be forked: nothing personal or secret may land.
+  public-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history, so gitleaks also checks every past commit
+      - name: Check for personal data and secrets
+        # The owner's personal words come from an encrypted secret, never from the repo.
+        # On forks and on PRs from forks the secret is empty and only generic rules run.
+        env:
+          PUBLIC_GUARD_WORDS: ${{ secrets.PUBLIC_GUARD_WORDS }}
+        run: make check-public
+      - name: Scan every commit for secrets with gitleaks
+        # A fixed gitleaks release, checked against its published SHA-256 before it runs,
+        # so a tampered download can never execute here. Bump both lines together.
+        env:
+          GITLEAKS_VERSION: 8.18.4
+          GITLEAKS_SHA256: ba6dbb656933921c775ee5a2d1c13a91046e7952e9d919f9bac4cec61d628e7d
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" detect --source . --redact --verbose --no-banner
