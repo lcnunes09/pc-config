@@ -10,7 +10,10 @@ How "merged" is proven, strongest first:
   1. GitHub says the branch's PR is MERGED, and every commit on my local branch
      is in that PR (my tip is the PR's last commit, or an earlier one). This
      catches squash merges, which plain git can't see.
-  2. Without PR info: the branch was pushed, its remote branch is now deleted
+  2. GitHub says the PR is MERGED, my branch has commits made after it, but
+     those changes are already on main too (say, merged through a second PR):
+     merging my branch into main now would not change a single file.
+  3. Without PR info: the branch was pushed, its remote branch is now deleted
      ("gone"), and all its commits are already in main (a normal merge).
 A branch that was never pushed is new work, not merged work, so it is kept even
 when it has no commits of its own yet.
@@ -42,6 +45,7 @@ class BranchFacts:
     pr: Optional[PullRequest]
     tip_in_pr: bool             # every local commit is part of the PR
     in_default: bool            # every local commit is already in origin/main
+    content_in_default: bool = False  # merging it into origin/main changes nothing
 
 
 class BranchAction(Enum):
@@ -84,7 +88,8 @@ def decide_branch(facts: BranchFacts, current_has_changes: bool,
     if facts.is_default:
         return BranchAction.KEEP
     pr = facts.pr
-    merged_by_pr = pr is not None and pr.merged and facts.tip_in_pr
+    merged_by_pr = pr is not None and pr.merged and (
+        facts.tip_in_pr or facts.content_in_default)
     merged_by_git = facts.in_default and facts.branch.upstream_gone
     if not (merged_by_pr or merged_by_git):
         if pr is not None and pr.merged and not facts.in_default:
@@ -149,7 +154,27 @@ def _facts(repo: Path, git: GitRunner, branch: LocalBranch, pr: Optional[PullReq
         or git.succeeds(repo, "merge-base", "--is-ancestor", branch.tip, pr.head_sha))
     in_default = not is_default and git.succeeds(
         repo, "merge-base", "--is-ancestor", branch.tip, f"refs/remotes/origin/{default}")
-    return BranchFacts(branch, branch.name == current, is_default, pr, tip_in_pr, in_default)
+    # Only asked when it can matter: the PR is merged but the commits differ.
+    content_in_default = (pr is not None and pr.merged and not tip_in_pr
+                          and not is_default and _merge_changes_nothing(
+                              repo, git, branch.tip, f"refs/remotes/origin/{default}"))
+    return BranchFacts(branch, branch.name == current, is_default, pr, tip_in_pr,
+                       in_default, content_in_default)
+
+
+def _merge_changes_nothing(repo: Path, git: GitRunner, tip: str, target: str) -> bool:
+    """True if merging `tip` into `target` would leave target's files exactly
+    as they are, i.e. every change on the branch is already there.
+
+    `git merge-tree --write-tree` does the merge in memory (no checkout, no
+    files touched) and prints the resulting tree. Any doubt counts as "no":
+    a conflict, a git older than 2.38 that lacks the option, or any error."""
+    try:
+        merged = git.run(repo, "merge-tree", "--write-tree", target, tip).split()
+        current = git.run(repo, "rev-parse", f"{target}^{{tree}}").strip()
+    except GitError:
+        return False
+    return bool(merged) and merged[0] == current
 
 
 def _apply(repo: Path, git: GitRunner, name: str, action: BranchAction,
