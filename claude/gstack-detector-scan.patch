@@ -1,0 +1,13 @@
+diff --git a/scripts/resolvers/design.ts b/scripts/resolvers/design.ts
+index 6734768..3d00ed8 100644
+--- a/scripts/resolvers/design.ts
++++ b/scripts/resolvers/design.ts
+@@ -233,7 +233,7 @@ elif ${toShellPath(ctx.paths.binDir)}/gstack-redact --from-file "$_D" --max-byte
+ else mkdir -p "$_REPORT/dom/$_RUN" && cp "$_D" "$_REPORT/dom/$_RUN/" && chmod 600 "$_REPORT/dom/$_RUN/{page}.dom.html" && rm "$_D" && echo "${SENTINEL.DOM_DUMP_OK}: {page}"; fi
+ \`\`\`
+ 
+-After the LAST page's dump, scan the run directory once (source mode scanned in Setup instead):
++After the LAST page's dump, scan the run directory once (source mode scanned in Setup instead). The detector refuses any target outside the repository and the design-report folder, so never point it at the "mktemp" dump directory: every dump must first be persisted into <REPORT_DIR>/dom/<RUN_ID>/ by the step above. A DETECT_REFUSED line means a dump was left in temp, not that the detector is unavailable: persist it and rescan, never skip the scan:
+ 
+ \`\`\`bash
+ _DJ=$(mktemp "\${TMPDIR:-/tmp}/gstack-detect.XXXXXX"); bun --no-env-file --config=/dev/null run ${toShellPath(ctx.paths.binDir)}/gstack-design-detect.ts scan --format gstack --host ${ctx.host} "<REPORT_DIR from Setup>/dom/<RUN_ID>" > "$_DJ"${DETECT_EXIT_ECHO}; echo "${SENTINEL.DETECT_JSON}=$_DJ"

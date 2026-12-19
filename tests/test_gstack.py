@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pc_cli.catalog import Catalog, Skill
 from pc_cli.gstack import (
-    GSTACK_REPO, gstack_includes, install_steps, missing_prerequisites)
+    GSTACK_REPO, PATCH_FILE, gstack_includes, install_steps, missing_prerequisites)
 
 
 def make_skill(skill, source="gstack", enabled=True) -> Skill:
@@ -43,16 +43,29 @@ class InstallStepsTest(unittest.TestCase):
         self.assertEqual(steps[0].command[:2], ["git", "clone"])
         self.assertIn(GSTACK_REPO, steps[0].command)
         self.assertEqual(steps[0].command[-1], str(self.gstack_dir))
-        self.assertEqual(steps[1].command,
+        setup = [s for s in steps if s.command[0] == "./setup"][0]
+        self.assertEqual(setup.command,
                          ["./setup", "--yes", "--no-prefix", "--include", "qa,ship"])
-        self.assertEqual(steps[1].cwd, self.gstack_dir)
+        self.assertEqual(setup.cwd, self.gstack_dir)
 
     def test_existing_install_pulls_instead_of_cloning(self):
         (self.gstack_dir / ".git").mkdir(parents=True)
         steps = install_steps(self.gstack_dir, ["qa"])
-        self.assertEqual(steps[0].command,
-                         ["git", "-C", str(self.gstack_dir), "pull", "--ff-only"])
-        self.assertEqual(steps[1].command[0], "./setup")
+        pull = ["git", "-C", str(self.gstack_dir), "pull", "--ff-only"]
+        self.assertIn(pull, [s.command for s in steps])
+        self.assertEqual(steps[0].command[3], "checkout")  # reset before pull
+        self.assertLess([s.command for s in steps].index(pull),
+                        [s.command[0] for s in steps].index("./setup"))
+
+    def test_patch_is_applied_after_setup_and_never_blocks_the_install(self):
+        steps = install_steps(self.gstack_dir, ["qa"])
+        names = [s.description for s in steps]
+        apply_i = next(i for i, s in enumerate(steps) if s.command[3:4] == ["apply"])
+        setup_i = next(i for i, s in enumerate(steps) if s.command[0] == "./setup")
+        self.assertGreater(apply_i, setup_i)
+        self.assertTrue(steps[apply_i].optional)
+        self.assertEqual(steps[-1].command, ["bun", "run", "gen:skill-docs"])
+        self.assertTrue(PATCH_FILE.exists(), names)
 
 
 if __name__ == "__main__":

@@ -173,7 +173,7 @@ class GstackInstallTest(unittest.TestCase):
         with mock.patch("pc_cli.main.run_step", return_value=0) as run_step:
             code, out, _ = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 0)
-        self.assertEqual(run_step.call_count, 2)
+        self.assertEqual(run_step.call_count, 4)
         self.assertIn("pc skills apply --write", out)
 
     def test_stops_at_first_failing_step(self):
