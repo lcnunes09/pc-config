@@ -31,7 +31,7 @@ def pr(state="MERGED", number=12) -> PullRequest:
 def facts(**fields) -> BranchFacts:
     base = dict(branch=LocalBranch("feat/x", "c2", "origin/feat/x", False),
                 is_current=False, is_default=False, pr=None, tip_in_pr=False,
-                in_default=False)
+                in_default=False, content_in_default=False)
     base.update(fields)
     return BranchFacts(**base)
 
@@ -48,6 +48,18 @@ class DecideBranchTest(unittest.TestCase):
     def test_merged_pr_but_extra_local_commits_is_flagged(self):
         self.assertEqual(self.decide(pr=pr(), tip_in_pr=False),
                          BranchAction.MERGED_EXTRA_COMMITS)
+
+    def test_merged_pr_with_later_commits_already_on_main_deletes(self):
+        # The extra commits went in through another PR (often squash-merged),
+        # so merging the branch now would change nothing on main.
+        self.assertEqual(self.decide(pr=pr(), tip_in_pr=False, content_in_default=True),
+                         BranchAction.DELETE)
+
+    def test_content_on_main_without_a_merged_pr_is_kept(self):
+        # Content alone is not enough without gh: keep today's safer rule.
+        self.assertEqual(self.decide(content_in_default=True), BranchAction.KEEP)
+        self.assertEqual(self.decide(pr=pr("CLOSED"), content_in_default=True),
+                         BranchAction.KEEP)
 
     def test_without_gh_merged_and_gone_upstream_deletes(self):
         gone = LocalBranch("feat/x", "c2", "origin/feat/x", True)
@@ -163,6 +175,31 @@ class CleanupTest(GitRepoTestCase):
         prs = self.merged_pr("feat/x")
         squash_merge_on_remote(self.tmp, "feat/x")
         commit(self.repo, "after-merge.txt")             # not in the PR
+        report = sync_repo(self.repo, self.git, pull=True, prs=FakePullRequests(prs))
+        self.assertIn("feat/x", self.branches())
+        self.assertEqual(report.branches[0].action, BranchAction.MERGED_EXTRA_COMMITS)
+
+    def test_later_commits_merged_by_another_pr_dont_keep_the_branch(self):
+        # PR 1 squash-merges the branch; a later commit on the same branch is
+        # then merged through PR 2 from another branch. Nothing is left to keep.
+        start_branch(self.repo, "feat/x")
+        prs = self.merged_pr("feat/x")
+        squash_merge_on_remote(self.tmp, "feat/x")
+        commit(self.repo, "after-merge.txt", "later")
+        git(self.repo, "push", "-q", "origin", "HEAD:feat/y")
+        squash_merge_on_remote(self.tmp, "feat/y")
+        report = sync_repo(self.repo, self.git, pull=True, prs=FakePullRequests(prs))
+        self.assertEqual(self.branches(), ["main"])
+        self.assertEqual(report.branches[0].action, BranchAction.SWITCH_AND_DELETE)
+
+    def test_later_commit_that_differs_from_main_keeps_the_branch(self):
+        start_branch(self.repo, "feat/x")
+        prs = self.merged_pr("feat/x")
+        squash_merge_on_remote(self.tmp, "feat/x")
+        commit(self.repo, "after-merge.txt", "mine")
+        git(self.repo, "push", "-q", "origin", "HEAD:feat/y")
+        squash_merge_on_remote(self.tmp, "feat/y")
+        commit(self.repo, "after-merge.txt", "edited again")   # not on main
         report = sync_repo(self.repo, self.git, pull=True, prs=FakePullRequests(prs))
         self.assertIn("feat/x", self.branches())
         self.assertEqual(report.branches[0].action, BranchAction.MERGED_EXTRA_COMMITS)

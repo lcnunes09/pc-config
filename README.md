@@ -121,7 +121,9 @@ fetch errors are listed under **Needs you** and left alone.
 
 It also tidies branches. A local branch whose PR is merged is deleted, and if
 you're on it, you're moved to `main` (which is then pulled). It never deletes a
-branch with uncommitted changes or with commits that aren't in the merged PR.
+branch with uncommitted changes or with commits that aren't in the merged PR,
+unless those later commits are already on `main` too (for example merged
+through a second PR), so merging the branch would change nothing.
 If your current branch has an open PR, its link is listed under **PRs to review
 and merge**. Squash merges are only recognised with the GitHub CLI (`gh`, run
 `gh auth login` once). `--no-pull` also means no branch is deleted.
