@@ -1,18 +1,18 @@
-"""Entry point for the `pc` command (also installed as `sonctka`).
+"""Entry point for the `pc` command.
 
 Only argument parsing and file/terminal I/O live here. The logic sits in
 catalog.py, render.py, overrides.py, repos.py, branches.py, github.py and
 render_repos.py, so each
 piece can be tested alone.
 
-    pc skills                 list the skills I keep, grouped by stage
+    pc skills                 list the kept Claude skills, grouped by stage
     pc skills apply           show which local skills would be turned off
     pc skills apply --write   save that to ~/.claude/settings.json (with a backup)
     pc gstack install         install or update gstack's skills in ~/.claude/skills
     pc help                   every command above, with options and examples
-    sonctka start             fetch my repos in ~/dev, pull what's safe, delete
+    pc start                  fetch the repos in ~/dev, pull what's safe, delete
                               merged branches, flag the rest (open PRs included)
-    sonctka start --no-pull   same overview, but change nothing
+    pc start --no-pull        same overview, but change nothing
 """
 import argparse
 import json
@@ -42,16 +42,17 @@ def default_claude_dir() -> Path:
 
 
 def default_dev_root() -> Path:
-    # Where my repos live. Override with PC_DEV_ROOT or --root.
+    # Where your repos live. Override with PC_DEV_ROOT or --root.
     return Path(os.environ.get("PC_DEV_ROOT", Path.home() / "dev"))
 
 
-# Names the CLI is installed under (bin/pc, and bin/sonctka linking to it).
-PROGRAM_NAMES = ("pc", "sonctka")
+# Names the CLI is installed under. Add a personal alias in ~/.zshrc.local
+# (alias myname=pc) rather than here, so the repo stays generic.
+PROGRAM_NAMES = ("pc",)
 
 
 def program_name() -> str:
-    # bin/pc sets PC_PROG to the name it was called by (`pc` or `sonctka`),
+    # bin/pc sets PC_PROG to the name it was called by,
     # so help and error messages use the name the person actually typed.
     return os.environ.get("PC_PROG", "pc")
 
@@ -59,10 +60,10 @@ def program_name() -> str:
 def build_parser() -> argparse.ArgumentParser:
     """Every command is registered here, once. `pc help` is generated from it."""
     parser = argparse.ArgumentParser(prog=program_name(),
-                                     description="Helpers for my PC setup.")
+                                     description="Helpers for a WSL dev setup.")
     commands = parser.add_subparsers(dest="command", metavar="<command>")
 
-    skills = add_command(commands, "skills", "list my Claude skills and how to use them",
+    skills = add_command(commands, "skills", "list the kept Claude skills and how to use them",
                          examples=["skills"])
     skills.add_argument("--no-color", action="store_true", help="plain text output")
     skills_commands = skills.add_subparsers(dest="skills_command", metavar="<subcommand>")
@@ -87,11 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
                                 help="Claude Code config folder (default: ~/.claude)")
 
     start = add_command(commands, "start",
-                        "overview of my local repos: pulls new commits and deletes "
+                        "overview of your local repos: pulls new commits and deletes "
                         "merged branches when safe, flags open PRs",
                         examples=["start", "start --no-pull", "start --root ~/code"])
     start.add_argument("--root", type=Path, default=default_dev_root(),
-                       help="folder with my repos (default: ~/dev, or $PC_DEV_ROOT)")
+                       help="folder with your repos (default: ~/dev, or $PC_DEV_ROOT)")
     start.add_argument("--depth", type=int, default=DEFAULT_DEPTH,
                        help=f"how many folder levels to look for repos "
                             f"(default: {DEFAULT_DEPTH})")

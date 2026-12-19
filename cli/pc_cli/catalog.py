@@ -1,16 +1,36 @@
-"""The skill catalog: the one list of Claude skills I keep.
+"""The skill catalog: the one list of Claude skills to keep.
 
-The data lives in claude/skills.json. This module is the only code that reads
-that file. Everything else (printing, applying settings) works on the typed
+The repo ships a starter list in claude/skills.json. Your own list goes in
+~/.config/pc-config/skills.json (or the file PC_SKILLS_FILE names), outside
+the repo, so a fork never has to commit personal choices. When that file
+exists it replaces the starter list. This module is the only code that reads
+either file. Everything else (printing, applying settings) works on the typed
 `Catalog` it returns, so a change to the file format touches one place.
 """
 import json
+import os
 from dataclasses import dataclass, field, fields
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Mapping, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPO_CATALOG = REPO_ROOT / "claude" / "skills.json"
+SKILLS_FILE_ENV = "PC_SKILLS_FILE"
+
+
+def user_catalog_path(env: Mapping[str, str] = os.environ,
+                      home: Optional[Path] = None) -> Path:
+    """Where your own list lives: $PC_SKILLS_FILE, else the XDG config folder."""
+    if env.get(SKILLS_FILE_ENV):
+        return Path(env[SKILLS_FILE_ENV]).expanduser()
+    config = env.get("XDG_CONFIG_HOME") or str((home or Path.home()) / ".config")
+    return Path(config) / "pc-config" / "skills.json"
+
+
+def catalog_path(env: Mapping[str, str] = os.environ, home: Optional[Path] = None) -> Path:
+    """Your own list if you named one or it exists, else the repo's starter list."""
+    mine = user_catalog_path(env, home)
+    return mine if env.get(SKILLS_FILE_ENV) or mine.is_file() else REPO_CATALOG
 
 # Where a skill comes from decides how it is invoked and how it is turned off:
 # - "gstack" and "standalone" skills are folders in ~/.claude/skills, invoked as
@@ -70,7 +90,9 @@ class Catalog:
 REQUIRED_FIELDS = [f.name for f in fields(Skill)]
 
 
-def load_catalog(path: Path = REPO_CATALOG) -> Catalog:
+def load_catalog(path: Optional[Path] = None) -> Catalog:
+    # Resolved per call, not at import, so a new user file is picked up at once.
+    path = catalog_path() if path is None else path
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:

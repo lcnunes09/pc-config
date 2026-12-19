@@ -1,5 +1,5 @@
 {
-  "_comment": "Single source of truth for the Claude skills I keep. `pc skills` prints this list and `pc skills apply` uses it to turn every other standalone skill off. Edit here, nowhere else.",
+  "_comment": "Starter list of Claude skills to keep. `pc skills` prints it and `pc skills apply` turns every other standalone skill off. To keep your own list, copy this file to ~/.config/pc-config/skills.json and edit the copy: it replaces this one and stays out of git.",
   "stages": [
     "Plan",
     "Build",

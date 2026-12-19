@@ -1,4 +1,4 @@
-"""`start`: find my local repos, fetch them, pull when it's safe, report the rest.
+"""`start`: find your local repos, fetch them, pull when it's safe, report the rest.
 
 The module is split into small pieces with one job each:
 
