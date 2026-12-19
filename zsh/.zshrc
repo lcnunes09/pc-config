@@ -42,6 +42,8 @@ SAVEHIST=50000
 HISTFILE=~/.zsh_history
 setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS
 setopt AUTO_CD CORRECT
+# Treat `# text` typed or pasted at the prompt as a comment, as bash does.
+setopt INTERACTIVE_COMMENTS
 bindkey -e
 
 alias ll='ls -alFh --color=auto'

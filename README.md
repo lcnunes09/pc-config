@@ -50,12 +50,12 @@ It is safe to run again: every step checks what is already there.
 
 Installer options:
 
-```bash
-./install.sh --skip-apt   # don't install apt packages
-./install.sh --skip-ssh   # don't touch ~/.ssh
-./install.sh --cli-only   # only (re)link the pc command
-PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh   # no questions asked
-```
+| Command | What it does |
+| --- | --- |
+| `./install.sh --skip-apt` | Don't install apt packages |
+| `./install.sh --skip-ssh` | Don't touch `~/.ssh` |
+| `./install.sh --cli-only` | Only (re)link the `pc` command |
+| `PC_WELCOME_NAME="Your-Name" SSH_KEY_EMAIL=you@example.com ./install.sh` | Install without asking any questions |
 
 ---
 
@@ -93,25 +93,25 @@ palette is in [windows-terminal/README.md](windows-terminal/README.md).
 
 ## The `pc` command
 
-```bash
-pc help                   # every command, with options and examples
-pc start                  # morning check of every repo in ~/dev (see below)
-pc skills                 # your Claude skills list, grouped by stage
-pc skills apply           # dry run: which local Claude Code skills would be turned off
-pc skills apply --write   # save that to ~/.claude/settings.json (a backup is made first)
-pc gstack install         # install or update gstack's Claude Code skills
-```
+| Command | What it does |
+| --- | --- |
+| `pc help` | Every command, with options and examples |
+| `pc start` | Morning check of every repo in `~/dev` (see below) |
+| `pc skills` | Your Claude skills list, grouped by stage |
+| `pc skills apply` | Dry run: which local Claude Code skills would be turned off |
+| `pc skills apply --write` | Save that to `~/.claude/settings.json` (a backup is made first) |
+| `pc gstack install` | Install or update gstack's Claude Code skills |
 
 If zsh says `correct 'pc' to 'cp'?`, the command isn't linked yet: run
 `bash ~/dev/pc-config/install.sh --cli-only`, then `rehash`.
 
 ### `pc start`: morning check of your repos
 
-```bash
-pc start                  # fetch every repo in ~/dev, pull what's safe, show the rest
-pc start --no-pull        # same overview, but never change a repo
-pc start --root ~/work    # look somewhere else (or set PC_DEV_ROOT)
-```
+| Command | What it does |
+| --- | --- |
+| `pc start` | Fetch every repo in `~/dev`, pull what's safe, show the rest |
+| `pc start --no-pull` | Same overview, but never change a repo |
+| `pc start --root ~/work` | Look somewhere else (or set `PC_DEV_ROOT`) |
 
 For each repo you get the branch, whether there is anything new on the remote,
 and any uncommitted or untracked files. It only pulls when that can't lose
@@ -152,11 +152,13 @@ switch off the gstack skills you don't use.
 
 ## How to undo it
 
+These commands remove the links into this repo and switch your shell back to bash:
+
 ```bash
-rm ~/.zshrc ~/.p10k.zsh ~/.local/bin/pc        # links into this repo
+rm ~/.zshrc ~/.p10k.zsh ~/.local/bin/pc
 rm ~/.oh-my-zsh/custom/welcome*.zsh ~/.oh-my-zsh/custom/themes/pc-config.zsh-theme
 rm ~/.config/starship.toml
-chsh -s /bin/bash                             # back to bash
+chsh -s /bin/bash
 ```
 
 Then restore your own `~/.zshrc` if you had one. `~/.oh-my-zsh`, `~/.ssh` and
@@ -179,11 +181,18 @@ Then restore your own `~/.zshrc` if you had one. `~/.oh-my-zsh`, `~/.ssh` and
 
 This repo is public, so it guards itself against leaking personal data:
 
-```bash
-make test       # run the tests
-make check      # tests + the public-repo guard (what CI runs)
-make hooks      # run the guard before every commit
-```
+| Command | What it does |
+| --- | --- |
+| `make test` | Run the tests |
+| `make check` | Tests plus the public-repo guard (what CI runs) |
+| `make hooks` | Run the guard before every commit |
+
+`make` comes with `install.sh` (it's in `packages.list`). Without it, install it
+with `sudo apt install -y make`, or run what `make hooks` runs:
+`git config core.hooksPath .githooks`.
+
+Code blocks in this README are meant to be pasted as they are, so they hold no
+`# comments` (zsh can run `#` as a command). `tests/test_readme.py` checks that.
 
 The guard fails on secrets (keys, tokens), real email addresses and home folder
 paths with a real user name. To also catch your own names, put one word per line
