@@ -27,6 +27,13 @@ from typing import Callable, List, Optional, Tuple
 from pc_cli.catalog import Catalog
 
 GSTACK_REPO = "https://github.com/garrytan/gstack.git"
+# Local fix: design-review's detector scan must read the persisted
+# dom/<RUN_ID>/ folder, never the temp dump (it refuses temp paths). See
+# claude/gstack-detector-scan.patch. The patched files are reset before each
+# update so `git pull` never trips on them, then the patch is re-applied.
+PATCH_FILE = Path(__file__).resolve().parents[2] / "claude" / "gstack-detector-scan.patch"
+PATCHED_FILES = ["scripts/resolvers/design.ts", "design-review/SKILL.md",
+                 "docs/context-bill.md"]
 PREFIX = "gstack-"
 # The only gstack skill whose folder name itself starts with "gstack-".
 KEEPS_PREFIX = {"gstack-upgrade"}
@@ -67,6 +74,7 @@ class Step:
     description: str
     command: List[str]
     cwd: Optional[Path] = None  # None = current folder
+    optional: bool = False      # a failure is reported, but the install goes on
 
     def display(self) -> str:
         where = f"(in {self.cwd}) " if self.cwd else ""
@@ -92,14 +100,23 @@ def is_installed(gstack_dir: Path) -> bool:
 
 
 def install_steps(gstack_dir: Path, includes: List[str]) -> List[Step]:
+    steps: List[Step] = []
     if is_installed(gstack_dir):
-        fetch = Step("Update gstack",
-                     ["git", "-C", str(gstack_dir), "pull", "--ff-only"])
+        steps.append(Step("Reset local gstack patch",
+                          ["git", "-C", str(gstack_dir), "checkout", "--", *PATCHED_FILES],
+                          optional=True))
+        steps.append(Step("Update gstack",
+                          ["git", "-C", str(gstack_dir), "pull", "--ff-only"]))
     else:
-        fetch = Step("Download gstack",
-                     ["git", "clone", "--single-branch", "--depth", "1",
-                      GSTACK_REPO, str(gstack_dir)])
-    setup = Step("Run gstack setup",
-                 ["./setup", "--yes", "--no-prefix", "--include", ",".join(includes)],
-                 cwd=gstack_dir)
-    return [fetch, setup]
+        steps.append(Step("Download gstack",
+                          ["git", "clone", "--single-branch", "--depth", "1",
+                           GSTACK_REPO, str(gstack_dir)]))
+    steps.append(Step("Run gstack setup",
+                      ["./setup", "--yes", "--no-prefix", "--include", ",".join(includes)],
+                      cwd=gstack_dir))
+    steps.append(Step("Apply detector-scan patch (skipped if upstream fixed it)",
+                      ["git", "-C", str(gstack_dir), "apply", str(PATCH_FILE)],
+                      optional=True))
+    steps.append(Step("Regenerate skill docs",
+                      ["bun", "run", "gen:skill-docs"], cwd=gstack_dir, optional=True))
+    return steps

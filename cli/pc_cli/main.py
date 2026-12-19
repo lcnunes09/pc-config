@@ -218,6 +218,10 @@ def cmd_gstack_install(claude_dir: Path, dry_run: bool) -> int:
         if dry_run:
             continue
         if run_step(step) != 0:
+            if step.optional:
+                print(f"{program_name()}: '{step.description}' did not apply; "
+                      f"continuing.", file=sys.stderr)
+                continue
             print(f"{program_name()}: '{step.description}' failed; stopped here.",
                   file=sys.stderr)
             return 1
