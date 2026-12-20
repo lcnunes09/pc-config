@@ -1,4 +1,6 @@
-# pc-config — managed in ~/dev/pc-config (do not edit ~/.zshrc directly)
+# pc-config shared zsh settings. Your own ~/.zshrc loads this file (see
+# scripts/setup-zshrc.sh). Don't put personal lines here: they belong in
+# ~/.zshrc or ~/.zshrc.local, which stay out of git.
 
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
 

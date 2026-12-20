@@ -82,8 +82,10 @@ install_oh_my_zsh() {
 }
 
 link_dotfiles() {
+  log "Setting up ~/.zshrc to load the repo's zsh config..."
+  bash "$REPO_DIR/scripts/setup-zshrc.sh" "$REPO_DIR"
+
   log "Linking dotfiles from repo..."
-  link_path "$REPO_DIR/zsh/.zshrc" "$HOME/.zshrc"
   link_path "$REPO_DIR/zsh/.p10k.zsh" "$HOME/.p10k.zsh"
 
   local custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
@@ -157,7 +159,7 @@ main() {
     return
   fi
   chmod +x "$REPO_DIR/install.sh" "$REPO_DIR/scripts/setup-welcome.sh" \
-    "$REPO_DIR/scripts/setup-ssh.sh" 2>/dev/null || true
+    "$REPO_DIR/scripts/setup-ssh.sh" "$REPO_DIR/scripts/setup-zshrc.sh" 2>/dev/null || true
   require_cmd git
   require_cmd curl
   preflight

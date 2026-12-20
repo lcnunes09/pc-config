@@ -42,6 +42,10 @@ remove it from history, forks or closed pull requests.
 - Test first: write a failing test in `tests/`, then the code. Git logic is
   tested on real temporary repos (`tests/gitfixtures.py`), not mocks.
 - Never call a shell with `shell=True`; pass commands as lists.
+- Never link a file other tools write to (like `~/.zshrc`) into the repo:
+  their lines would land in tracked files. `~/.zshrc` is the user's own file
+  that loads `zsh/.zshrc` (`scripts/setup-zshrc.sh`); do the same for any new
+  dotfile that installers append to.
 - Shell scripts start with `set -euo pipefail` and must be safe to re-run.
 - Explain the why in commit messages and PR descriptions, in plain language.
 

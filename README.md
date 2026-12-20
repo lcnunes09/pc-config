@@ -20,7 +20,8 @@ Read this before running a script from the internet. `install.sh`:
 | --- | --- | --- |
 | Installs apt packages | system | The list is in [`packages.list`](packages.list). Needs `sudo` once. Skip with `--skip-apt`. |
 | Installs Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting | `~/.oh-my-zsh` | Skipped if already there. |
-| **Replaces** `~/.zshrc` and `~/.p10k.zsh` with links to this repo | `~` | Back up your own first if you have them. |
+| Makes `~/.zshrc` a small file of your own that loads [`zsh/.zshrc`](zsh/.zshrc) from this repo | `~` | An existing `~/.zshrc` is moved to `~/.zshrc.pre-pc-config` first, never deleted. See [Your `~/.zshrc`](#your-zshrc). |
+| **Replaces** `~/.p10k.zsh` with a link to this repo | `~` | Back up your own first if you have one. |
 | Links the welcome banner, themes and Starship config | `~/.oh-my-zsh/custom`, `~/.config/starship.toml` | |
 | Creates `~/.zshrc.local` from the example and asks for a display name | `~` | Your personal file. Never committed. |
 | Copies an SSH config, and creates an Ed25519 key if you have none | `~/.ssh` | An existing `~/.ssh/config` or key is never overwritten. Skip with `--skip-ssh`. |
@@ -73,6 +74,37 @@ original never conflicts with them.
 | Welcome messages | [`zsh/custom/welcome-messages.zsh`](zsh/custom/welcome-messages.zsh) | Yes, in your fork |
 | The prompt | run `p10k configure` (saves to `zsh/.p10k.zsh`). See [docs/POWERLEVEL10K.md](docs/POWERLEVEL10K.md) | Yes, in your fork |
 | apt packages | [`packages.list`](packages.list) | Yes, in your fork |
+| Lines other tools add (nvm, bun, ...) | `~/.zshrc`, below the pc-config block | No |
+
+### Your `~/.zshrc`
+
+`~/.zshrc` is your own file, not a link into the repo. It holds a short block
+that loads the repo's settings:
+
+```zsh
+# >>> pc-config >>>
+export PC_CONFIG_REPO=~/dev/pc-config
+source ~/dev/pc-config/zsh/.zshrc
+# <<< pc-config <<<
+```
+
+Installers that add lines to `~/.zshrc` (nvm, bun, other projects' setup
+scripts) write below that block, so their lines stay on your machine and never
+show up in `git status` here. Keep the block near the top. Running
+`./install.sh` again leaves the file alone, or only updates the block if you
+moved the repo.
+
+Older installs made `~/.zshrc` a link to `zsh/.zshrc`. Running the installer
+again switches it to the loader file. If other tools had already added lines to
+the repo's `zsh/.zshrc`, the installer saves a copy to `~/.zshrc.pre-pc-config`
+and tells you. Move the lines you still want into `~/.zshrc` or
+`~/.zshrc.local`, then clear them from the repo:
+
+```bash
+cd ~/dev/pc-config
+./install.sh --skip-apt --skip-ssh
+git restore zsh/.zshrc
+```
 
 ### Dark Night Purple theme
 
@@ -154,7 +186,8 @@ switch off the gstack skills you don't use.
 
 ## How to undo it
 
-These commands remove the links into this repo and switch your shell back to bash:
+These commands remove pc-config's `~/.zshrc` and the links into this repo, and
+switch your shell back to bash:
 
 ```bash
 rm ~/.zshrc ~/.p10k.zsh ~/.local/bin/pc
@@ -163,7 +196,9 @@ rm ~/.config/starship.toml
 chsh -s /bin/bash
 ```
 
-Then restore your own `~/.zshrc` if you had one. `~/.oh-my-zsh`, `~/.ssh` and
+Then restore your own `~/.zshrc` if you had one: the installer kept it as
+`~/.zshrc.pre-pc-config`. Copy over any lines other tools added to the removed
+`~/.zshrc` that you still need. `~/.oh-my-zsh`, `~/.ssh` and
 `~/.zshrc.local` are left for you to keep or delete.
 
 ---
