@@ -40,10 +40,11 @@ class MessageTest(InstallerTestCase):
         self.assertIn(WARN + "Skipping apt package install (--skip-apt)", result.stdout)
 
     def test_backup_warnings_use_the_warning_prefix(self):
-        (self.home / ".p10k.zsh").write_text("mine\n")
+        (self.home / ".config").mkdir()
+        (self.home / ".config" / "starship.toml").write_text("mine\n")
         (self.home / ".zshrc").write_text("mine\n")
         out = self.install().stdout
-        self.assertIn(WARN + f"Your previous {self.home}/.p10k.zsh was moved to", out)
+        self.assertIn(WARN + f"Your previous {self.home}/.config/starship.toml was moved to", out)
         self.assertIn(WARN + "Your previous ~/.zshrc was moved to", out)
 
     def test_ssh_warnings_use_the_warning_prefix(self):
