@@ -33,6 +33,15 @@ def commit(repo: Path, filename: str, content: str = "x") -> None:
     git(repo, "commit", "-q", "-m", f"add {filename}")
 
 
+def make_unreadable(test: unittest.TestCase, folder: Path) -> None:
+    """Take away every permission on a folder, and give them back afterwards so
+    the temp folder can be deleted. Root ignores permissions, so skip there."""
+    if os.geteuid() == 0:
+        test.skipTest("root can read every folder")
+    folder.chmod(0)
+    test.addCleanup(folder.chmod, 0o700)
+
+
 class GitRepoTestCase(unittest.TestCase):
     """Gives each test a temp folder with a 'remote' and a way to clone it."""
 

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import List
 
 from pc_cli.branches import FLAGS, BranchAction, BranchResult
+from pc_cli.paths import home_relative
 from pc_cli.repos import Outcome, RepoReport
 from pc_cli.style import Style
 
@@ -41,7 +42,7 @@ def needs_attention(report: RepoReport) -> bool:
 def render_repos(reports: List[RepoReport], root: Path, color: bool = True,
                  gh_available: bool = True) -> str:
     style = Style(color)
-    shown_root = _home_relative(root)
+    shown_root = home_relative(root)
     if not reports:
         return f"No git repos found in {shown_root}.\n"
 
@@ -162,12 +163,5 @@ def _branch(report: RepoReport) -> str:
 def _name(path: Path, root: Path) -> str:
     try:
         return str(path.relative_to(root))
-    except ValueError:
-        return str(path)
-
-
-def _home_relative(path: Path) -> str:
-    try:
-        return "~/" + str(path.relative_to(Path.home()))
     except ValueError:
         return str(path)

@@ -8,8 +8,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from gitfixtures import GitRepoTestCase, git, merge_on_remote, start_branch
+from gitfixtures import (GitRepoTestCase, git, make_unreadable, merge_on_remote,
+                         start_branch)
 from pc_cli.main import main
+from pc_cli.paths import home_relative
 
 
 def run(*args) -> tuple:
@@ -37,6 +39,25 @@ class MainTest(unittest.TestCase):
         for command in ("pc skills apply", "pc gstack install", "pc start", "pc help"):
             self.assertIn(command, out)
         self.assertIn("e.g. pc start --no-pull", out)
+
+    def test_skills_points_at_the_list_in_use(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = Path(tmp) / "mine.json"
+            mine.write_text('{"stages": [], "skills": []}', encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PC_SKILLS_FILE": str(mine)}):
+                _, out, _ = run("skills", "--no-color")
+        self.assertIn(f"Edit the list in {home_relative(mine)}", out)
+
+    def test_malformed_skills_file_is_a_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = Path(tmp) / "mine.json"
+            mine.write_text('{"stages": null}', encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PC_SKILLS_FILE": str(mine)}):
+                for command in (["skills"], ["skills", "apply"]):
+                    with self.subTest(command):
+                        code, _, err = run(*command)
+                        self.assertEqual(code, 1)
+                        self.assertIn(f"pc: {mine}: \"stages\" must be a list", err)
 
     def test_unknown_command_fails(self):
         with self.assertRaises(SystemExit) as ctx:
@@ -94,7 +115,7 @@ class NoGh:
 class StartTestCase(GitRepoTestCase):
     def setUp(self):
         super().setUp()
-        patcher = mock.patch("pc_cli.main.GhPullRequests", NoGh)
+        patcher = mock.patch("pc_cli.commands.start.GhPullRequests", NoGh)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -126,6 +147,22 @@ class StartTest(StartTestCase):
         self.assertEqual(code, 1)
         self.assertIn("is not a folder", err)
 
+    def test_unreadable_folder_is_skipped_with_a_warning(self):
+        self.clone("api")
+        locked = self.dev / "locked"
+        locked.mkdir()
+        make_unreadable(self, locked)
+        code, out, err = run("start", "--root", str(self.dev), "--no-color")
+        self.assertEqual(code, 0)
+        self.assertIn("api", out)
+        self.assertIn(f"pc: skipped {locked} (Permission denied)", err)
+
+    def test_unreadable_root_is_an_error(self):
+        make_unreadable(self, self.dev)
+        code, out, err = run("start", "--root", str(self.dev))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(f"can't read {self.dev}", err)
+
     def test_root_comes_from_env_var(self):
         self.clone("api")
         with mock.patch.dict(os.environ, {"PC_DEV_ROOT": str(self.dev)}):
@@ -138,13 +175,13 @@ class GstackInstallTest(unittest.TestCase):
     def setUp(self):
         self.claude_dir = Path(tempfile.mkdtemp())
         # Pretend every tool is installed unless a test says otherwise.
-        patcher = mock.patch("pc_cli.main.shutil.which", return_value="/usr/bin/x")
+        patcher = mock.patch("pc_cli.commands.gstack.shutil.which", return_value="/usr/bin/x")
         self.which = patcher.start()
         self.addCleanup(patcher.stop)
 
     def test_missing_tools_stop_before_anything_runs(self):
         self.which.side_effect = lambda tool: None if tool in ("bun", "unzip") else "/x"
-        with mock.patch("pc_cli.main.run_step") as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step") as run_step:
             code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 1)
         run_step.assert_not_called()
@@ -160,7 +197,7 @@ class GstackInstallTest(unittest.TestCase):
         self.assertIn("git clone", out)
 
     def test_dry_run_prints_commands_and_runs_nothing(self):
-        with mock.patch("pc_cli.main.run_step") as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step") as run_step:
             code, out, _ = run("gstack", "install", "--dry-run",
                                "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 0)
@@ -170,14 +207,14 @@ class GstackInstallTest(unittest.TestCase):
         self.assertIn("design-review", out)
 
     def test_runs_each_step_and_points_to_apply(self):
-        with mock.patch("pc_cli.main.run_step", return_value=0) as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step", return_value=0) as run_step:
             code, out, _ = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 0)
         self.assertEqual(run_step.call_count, 4)
         self.assertIn("pc skills apply --write", out)
 
     def test_stops_at_first_failing_step(self):
-        with mock.patch("pc_cli.main.run_step", return_value=1) as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step", return_value=1) as run_step:
             code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 1)
         self.assertEqual(run_step.call_count, 1)
@@ -185,7 +222,7 @@ class GstackInstallTest(unittest.TestCase):
 
     def test_refuses_a_gstack_folder_that_is_not_a_git_checkout(self):
         (self.claude_dir / "skills" / "gstack").mkdir(parents=True)
-        with mock.patch("pc_cli.main.run_step") as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step") as run_step:
             code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 1)
         run_step.assert_not_called()

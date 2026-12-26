@@ -12,11 +12,12 @@ The module is split into small pieces with one job each:
 The pure functions hold all the rules, so most behaviour is tested without
 touching git at all; sync_repo is tested against real temp repos.
 """
+import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 from pc_cli.branches import BranchAction, BranchResult, clean_branches
 from pc_cli.git import GitError, GitRunner
@@ -65,20 +66,53 @@ class RepoReport:
     branches: List[BranchResult] = field(default_factory=list)  # cleaned or flagged
 
 
-def find_repos(root: Path, depth: int = DEFAULT_DEPTH) -> List[Path]:
+def _ignore(folder: Path, error: OSError) -> None:
+    pass
+
+
+def find_repos(root: Path, depth: int = DEFAULT_DEPTH,
+               on_error: Callable[[Path, OSError], None] = _ignore) -> List[Path]:
     """Git repos under root, sorted. Hidden folders and symlinks are skipped,
-    and we never look inside a repo (so vendored/nested repos aren't listed)."""
-    if not root.is_dir():
+    and we never look inside a repo (so vendored/nested repos aren't listed).
+
+    A folder we may not read is skipped and reported through on_error(folder,
+    error), so it can't stop us from finding the other repos."""
+    try:
+        folders = _subfolders(root)
+    except FileNotFoundError:
+        return []
+    except OSError as exc:
+        on_error(root, exc)
         return []
     found: List[Path] = []
-    for child in sorted(root.iterdir()):
-        if child.name.startswith(".") or child.is_symlink() or not child.is_dir():
+    for folder in folders:
+        try:
+            is_repo = _is_repo(folder)
+        except OSError as exc:
+            on_error(folder, exc)
             continue
-        if (child / ".git").exists():     # a dir, or a file for worktrees
-            found.append(child)
+        if is_repo:
+            found.append(folder)
         elif depth > 1:
-            found.extend(find_repos(child, depth - 1))
+            found.extend(find_repos(folder, depth - 1, on_error))
     return found
+
+
+def _subfolders(folder: Path) -> List[Path]:
+    with os.scandir(folder) as entries:
+        return sorted(Path(e.path) for e in entries
+                      if not e.name.startswith(".") and e.is_dir(follow_symlinks=False))
+
+
+def _is_repo(folder: Path) -> bool:
+    # stat() rather than exists(): exists() treats "not allowed to look" as an
+    # error or as "no", depending on the Python version. .git is a folder, or a
+    # file for worktrees.
+    try:
+        (folder / ".git").stat()
+        return True
+    except FileNotFoundError:
+        return False
 
 
 def parse_status(porcelain: str) -> RepoStatus:

@@ -1,8 +1,9 @@
 """Tests for the text that `pc skills` prints."""
 import unittest
+from pathlib import Path
 
 from pc_cli.catalog import Catalog, Skill
-from pc_cli.render import render_skills
+from pc_cli.render import edit_hint, render_skills
 
 
 def make_skill(**overrides) -> Skill:
@@ -54,6 +55,27 @@ class RenderSkillsTest(unittest.TestCase):
     def test_no_ansi_codes_when_color_is_off(self):
         out = render_skills(self.catalog, color=False)
         self.assertNotIn("\033[", out)
+
+    def test_ends_with_the_edit_hint(self):
+        out = render_skills(self.catalog, color=False, hint="Edit it here.")
+        self.assertTrue(out.endswith("\nEdit it here.\n"))
+
+
+class EditHintTest(unittest.TestCase):
+    """The hint names the list in use, never one that has no effect."""
+
+    STARTER = Path("/repo/claude/skills.json")
+    MINE = Path("/cfg/pc-config/skills.json")
+
+    def test_your_own_list_is_the_one_to_edit(self):
+        hint = edit_hint(used=self.MINE, mine=self.MINE)
+        self.assertIn(f"Edit the list in {self.MINE}", hint)
+        self.assertIn("pc skills apply", hint)
+
+    def test_starter_list_is_copied_not_edited(self):
+        hint = edit_hint(used=self.STARTER, mine=self.MINE)
+        self.assertIn(f"copy {self.STARTER} to {self.MINE}", hint)
+        self.assertIn("edit the copy", hint)
 
 
 if __name__ == "__main__":

@@ -158,7 +158,8 @@ For each repo you get the branch, whether there is anything new on the remote,
 and any uncommitted or untracked files. It only pulls when that can't lose
 anything: you're on a branch, there are no uncommitted changes, and the pull is
 a fast-forward. Repos with local changes, diverged branches, detached HEADs or
-fetch errors are listed under **Needs you** and left alone.
+fetch errors are listed under **Needs you** and left alone. A folder it isn't
+allowed to read is skipped with a warning, and the rest are still checked.
 
 It also tidies branches. A local branch whose PR is merged is deleted, and if
 you're on it, you're moved to `main` (which is then pulled). It never deletes a
@@ -174,7 +175,9 @@ and merge**. Squash merges are only recognised with the GitHub CLI (`gh`, run
 The list is a JSON file. The repo ships a starter list in
 [`claude/skills.json`](claude/skills.json); to keep your own, copy it to
 `~/.config/pc-config/skills.json` and edit the copy (or point `PC_SKILLS_FILE`
-at any file). `pc skills` prints it and `pc skills apply` uses it.
+at any file). `pc skills` prints it, says which file to edit, and
+`pc skills apply` uses it. If the file has a mistake, the error names the file
+and the entry to fix.
 
 - **gstack and standalone skills** (`/office-hours`, `/qa`...) are switched on or
   off one by one through `skillOverrides` in Claude Code's settings.

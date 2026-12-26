@@ -18,7 +18,7 @@ Running it again updates: `git pull --ff-only`, then setup again. That makes
 the command idempotent: safe to run any number of times.
 
 This module only *plans* the commands (pure functions, easy to test).
-main.py runs them.
+commands/gstack.py runs them.
 """
 from dataclasses import dataclass
 from pathlib import Path
