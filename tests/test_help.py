@@ -60,7 +60,7 @@ class RealCliHelpTest(unittest.TestCase):
         for info in walk(self.parser):
             with self.subTest(command=info.path):
                 self.assertTrue(info.summary)
-                self.assertTrue(info.examples, "add examples=[...] in build_parser")
+                self.assertTrue(info.examples, "add examples=[...] to its add_command call")
 
     def test_known_commands_are_listed(self):
         paths = {info.path for info in walk(self.parser)}

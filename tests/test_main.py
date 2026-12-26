@@ -115,7 +115,7 @@ class NoGh:
 class StartTestCase(GitRepoTestCase):
     def setUp(self):
         super().setUp()
-        patcher = mock.patch("pc_cli.main.GhPullRequests", NoGh)
+        patcher = mock.patch("pc_cli.commands.start.GhPullRequests", NoGh)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -175,13 +175,13 @@ class GstackInstallTest(unittest.TestCase):
     def setUp(self):
         self.claude_dir = Path(tempfile.mkdtemp())
         # Pretend every tool is installed unless a test says otherwise.
-        patcher = mock.patch("pc_cli.main.shutil.which", return_value="/usr/bin/x")
+        patcher = mock.patch("pc_cli.commands.gstack.shutil.which", return_value="/usr/bin/x")
         self.which = patcher.start()
         self.addCleanup(patcher.stop)
 
     def test_missing_tools_stop_before_anything_runs(self):
         self.which.side_effect = lambda tool: None if tool in ("bun", "unzip") else "/x"
-        with mock.patch("pc_cli.main.run_step") as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step") as run_step:
             code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 1)
         run_step.assert_not_called()
@@ -197,7 +197,7 @@ class GstackInstallTest(unittest.TestCase):
         self.assertIn("git clone", out)
 
     def test_dry_run_prints_commands_and_runs_nothing(self):
-        with mock.patch("pc_cli.main.run_step") as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step") as run_step:
             code, out, _ = run("gstack", "install", "--dry-run",
                                "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 0)
@@ -207,14 +207,14 @@ class GstackInstallTest(unittest.TestCase):
         self.assertIn("design-review", out)
 
     def test_runs_each_step_and_points_to_apply(self):
-        with mock.patch("pc_cli.main.run_step", return_value=0) as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step", return_value=0) as run_step:
             code, out, _ = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 0)
         self.assertEqual(run_step.call_count, 4)
         self.assertIn("pc skills apply --write", out)
 
     def test_stops_at_first_failing_step(self):
-        with mock.patch("pc_cli.main.run_step", return_value=1) as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step", return_value=1) as run_step:
             code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 1)
         self.assertEqual(run_step.call_count, 1)
@@ -222,7 +222,7 @@ class GstackInstallTest(unittest.TestCase):
 
     def test_refuses_a_gstack_folder_that_is_not_a_git_checkout(self):
         (self.claude_dir / "skills" / "gstack").mkdir(parents=True)
-        with mock.patch("pc_cli.main.run_step") as run_step:
+        with mock.patch("pc_cli.commands.gstack.run_step") as run_step:
             code, _, err = run("gstack", "install", "--claude-dir", str(self.claude_dir))
         self.assertEqual(code, 1)
         run_step.assert_not_called()

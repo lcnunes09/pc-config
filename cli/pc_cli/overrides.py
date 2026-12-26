@@ -6,7 +6,7 @@ as folders in ~/.claude/skills (gstack and standalone skills). Plugin skills
 ignore it: a plugin is switched on or off as a whole.
 
 Everything here is a pure function except `find_installed_skills`, which only
-reads folders. Writing the file is left to main.py.
+reads folders. Writing the file is left to commands/skills.py.
 """
 import copy
 import re

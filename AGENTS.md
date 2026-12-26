@@ -37,8 +37,11 @@ remove it from history, forks or closed pull requests.
 ## How the code is built
 
 - `bin/pc` runs the Python package in `cli/pc_cli/`. Each module has one job
-  (catalog, rendering, git, GitHub, ...); `main.py` only parses arguments and
-  does I/O. Keep it that way.
+  (catalog, rendering, git, GitHub, ...). Keep it that way.
+- Each `pc` command is one file in `cli/pc_cli/commands/`: its options, and the
+  input and output. The rules it applies live in the modules above. To add a
+  command, create its file and add it to `COMMANDS` in `commands/__init__.py`;
+  `main.py` never names a command.
 - Test first: write a failing test in `tests/`, then the code. Git logic is
   tested on real temporary repos (`tests/gitfixtures.py`), not mocks.
 - Never call a shell with `shell=True`; pass commands as lists.
