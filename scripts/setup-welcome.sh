@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Some minimal shells and containers leave USER unset.
+USER="${USER:-$(id -un)}"
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCAL_FILE="$HOME/.zshrc.local"
 EXAMPLE="$REPO_DIR/zsh/.zshrc.local.example"
@@ -18,13 +21,21 @@ has_welcome_name() {
   [[ -f "$LOCAL_FILE" ]] && grep -qE '^[[:space:]]*export PC_WELCOME_NAME=' "$LOCAL_FILE"
 }
 
+# Wraps text in double quotes so a shell reads it back exactly as typed. The
+# four characters that still mean something inside double quotes are escaped,
+# so a name like $(rm -rf ~) is saved as text and never runs in a new terminal.
+shell_quote() {
+  local text="$1"
+  text="${text//\\/\\\\}"
+  text="${text//\"/\\\"}"
+  text="${text//\$/\\\$}"
+  text="${text//\`/\\\`}"
+  printf '"%s"' "$text"
+}
+
+# Only called when no name is saved yet, so it only ever appends.
 set_welcome_name() {
-  local name="$1"
-  if has_welcome_name; then
-    sed -i "s/^[[:space:]]*export PC_WELCOME_NAME=.*/export PC_WELCOME_NAME=\"${name//\"/\\\"}\"/" "$LOCAL_FILE"
-  else
-    printf '\nexport PC_WELCOME_NAME="%s"\n' "$name" >>"$LOCAL_FILE"
-  fi
+  printf '\nexport PC_WELCOME_NAME=%s\n' "$(shell_quote "$1")" >>"$LOCAL_FILE"
 }
 
 main() {

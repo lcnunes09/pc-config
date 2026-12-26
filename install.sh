@@ -3,6 +3,9 @@
 # Usage: ./install.sh [--skip-apt] [--skip-ssh] [--cli-only]
 set -euo pipefail
 
+# Some minimal shells and containers leave USER unset.
+USER="${USER:-$(id -un)}"
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/backup.sh
 source "$REPO_DIR/scripts/lib/backup.sh"

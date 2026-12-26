@@ -98,8 +98,17 @@ refresh_block() {
   log "Updated the pc-config block in ~/.zshrc to $REPO_DIR"
 }
 
+# Nothing worth saving: a link to a file that is gone, or an empty file.
+is_nothing_to_keep() {
+  { [[ -L "$ZSHRC" ]] && [[ ! -e "$ZSHRC" ]]; } || { [[ -f "$ZSHRC" && ! -L "$ZSHRC" && ! -s "$ZSHRC" ]]; }
+}
+
 main() {
-  if is_link_into_repo; then
+  if is_nothing_to_keep; then
+    rm "$ZSHRC"
+    new_zshrc >"$ZSHRC"
+    log "Created ~/.zshrc that loads pc-config"
+  elif is_link_into_repo; then
     replace_old_link
   elif [[ -L "$ZSHRC" ]]; then
     back_up_and_replace

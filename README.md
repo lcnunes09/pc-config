@@ -20,11 +20,11 @@ Read this before running a script from the internet. `install.sh`:
 | --- | --- | --- |
 | Installs apt packages | system | The list is in [`packages.list`](packages.list). Needs `sudo` once. Skip with `--skip-apt`. |
 | Installs Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting | `~/.oh-my-zsh` | Skipped if already there. |
-| Makes `~/.zshrc` a small file of your own that loads [`zsh/.zshrc`](zsh/.zshrc) from this repo | `~` | An existing `~/.zshrc` is moved to `~/.zshrc.pre-pc-config` first, never deleted. See [Your `~/.zshrc`](#your-zshrc). |
+| Makes `~/.zshrc` a small file of your own that loads [`zsh/.zshrc`](zsh/.zshrc) from this repo | `~` | An existing `~/.zshrc` with content is moved to `~/.zshrc.pre-pc-config` first, never deleted. An empty one, or a link to a file that is gone, is just replaced. See [Your `~/.zshrc`](#your-zshrc). |
 | Links the prompt config to this repo | `~/.p10k.zsh` | An existing one is backed up first. See [Backups](#backups). |
 | Links the welcome banner, theme and Starship config to this repo | `~/.oh-my-zsh/custom`, `~/.config/starship.toml` | Existing ones are backed up first. |
-| Creates `~/.zshrc.local` from the example and asks for a display name | `~` | Your personal file. Never committed. |
-| Copies an SSH config, and creates an Ed25519 key if you have none | `~/.ssh` | An existing `~/.ssh/config` or key is never overwritten. Skip with `--skip-ssh`. |
+| Creates `~/.zshrc.local` from the example and asks for a display name | `~` | Your personal file. Never committed. Any characters in the name are saved as plain text, so `$(...)` or quotes can't run or break new terminals. |
+| Copies an SSH config, and creates an Ed25519 key if you have none | `~/.ssh` | An existing `~/.ssh/config` or key is never overwritten. If a key has lost its `.pub` file, the installer says so and carries on. Skip with `--skip-ssh`. |
 | Links the `pc` command | `~/.local/bin/pc` | An existing `pc` there is backed up first. Also removes links there that point at commands this repo no longer has. |
 | Sets your default shell to zsh | your account | May ask for your password. |
 

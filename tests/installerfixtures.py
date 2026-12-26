@@ -22,8 +22,11 @@ STUBS = {
     "sudo": RECORD,
     "chsh": RECORD,
     "zsh": RECORD,
-    # `getent passwd <user>`: an account whose shell is $FAKE_LOGIN_SHELL.
-    "getent": 'echo "tester:x:1000:1000::$HOME:$FAKE_LOGIN_SHELL"\n',
+    # `getent passwd <user>`: an account whose shell is $FAKE_LOGIN_SHELL. The
+    # name asked for goes to a separate file, so it can be checked without
+    # counting as a call that changes the machine.
+    "getent": 'echo "$2" >>"$STUB_LOG.users"\n'
+              'echo "tester:x:1000:1000::$HOME:$FAKE_LOGIN_SHELL"\n',
     # Stands in for downloading Oh My Zsh: prints a script that creates its folder.
     "curl": RECORD + "echo 'mkdir -p \"$HOME/.oh-my-zsh/custom\"'\n",
     # Only `git clone` needs the network. Any other git command is the real one.
@@ -61,15 +64,17 @@ class InstallerTestCase(unittest.TestCase):
 
     def install(self, *args, repo=None, check=True, **env):
         """Run install.sh. The environment is built from nothing, so settings
-        on the developer's machine (like ZSH_CUSTOM) can't change results."""
+        on the developer's machine (like ZSH_CUSTOM) can't change results.
+        Pass a setting as None to leave it out, for example USER=None."""
+        settings = {**GIT_TEST_ENV,
+                    "HOME": str(self.home), "USER": "tester",
+                    "PATH": f"{self.stubs}:{os.environ['PATH']}",
+                    "REAL_GIT": shutil.which("git"), "STUB_LOG": str(self.stub_log),
+                    "FAKE_LOGIN_SHELL": "/bin/bash",
+                    "PC_WELCOME_NAME": "Tester", "SSH_KEY_EMAIL": "you@example.com", **env}
         result = subprocess.run(
             ["bash", str((repo or self.repo) / "install.sh"), *args],
-            env={**GIT_TEST_ENV,
-                 "HOME": str(self.home), "USER": "tester",
-                 "PATH": f"{self.stubs}:{os.environ['PATH']}",
-                 "REAL_GIT": shutil.which("git"), "STUB_LOG": str(self.stub_log),
-                 "FAKE_LOGIN_SHELL": "/bin/bash",
-                 "PC_WELCOME_NAME": "Tester", "SSH_KEY_EMAIL": "you@example.com", **env},
+            env={k: v for k, v in settings.items() if v is not None},
             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         if check:
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

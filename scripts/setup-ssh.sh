@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Some minimal shells and containers leave USER unset.
+USER="${USER:-$(id -un)}"
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SSH_DIR="$HOME/.ssh"
 KEY_PATH="$SSH_DIR/id_ed25519"
 CONFIG_SRC="$REPO_DIR/ssh/config"
 
+warn() { printf '\033[1;33m!!>\033[0m %s\n' "$*"; }
 log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 
 mkdir -p "$SSH_DIR"
@@ -40,9 +44,15 @@ else
   chmod 644 "${KEY_PATH}.pub"
 fi
 
-log "Your public key (add to GitHub/GitLab):"
-echo ""
-cat "${KEY_PATH}.pub"
-echo ""
-log "GitHub: https://github.com/settings/ssh/new"
-log "Test:   ssh -T git@github.com"
+if [[ -f "${KEY_PATH}.pub" ]]; then
+  log "Your public key (add to GitHub/GitLab):"
+  echo ""
+  cat "${KEY_PATH}.pub"
+  echo ""
+  log "GitHub: https://github.com/settings/ssh/new"
+  log "Test:   ssh -T git@github.com"
+else
+  # The private key is never touched: rebuilding the public half may ask for its passphrase.
+  warn "Missing ${KEY_PATH}.pub, so there is no public key to show."
+  warn "To recreate it, run: ssh-keygen -y -f $KEY_PATH > ${KEY_PATH}.pub"
+fi
