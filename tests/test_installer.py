@@ -11,10 +11,8 @@ from installerfixtures import InstallerTestCase
 
 # Every link the installer makes: path in home -> file in the repo.
 LINKS = {
-    ".p10k.zsh": "zsh/.p10k.zsh",
     ".config/starship.toml": "config/starship.toml",
     ".oh-my-zsh/custom/welcome.zsh": "zsh/custom/welcome.zsh",
-    ".oh-my-zsh/custom/welcome-messages.zsh": "zsh/custom/welcome-messages.zsh",
     ".oh-my-zsh/custom/themes/pc-config.zsh-theme": "zsh/custom/themes/pc-config.zsh-theme",
     ".local/bin/pc": "bin/pc",
 }
@@ -140,19 +138,20 @@ class BackupTest(LinkAssertions):
                 self.assertIn(str(backup), result.stdout, "say where the copy is")
 
     def test_an_earlier_backup_is_never_overwritten(self):
-        self.put(".p10k.zsh.pre-pc-config", "first\n")
-        self.put(".p10k.zsh", "second\n")
+        self.put(".config/starship.toml.pre-pc-config", "first\n")
+        self.put(".config/starship.toml", "second\n")
         self.install()
-        self.assertEqual((self.home / ".p10k.zsh.pre-pc-config").read_text(), "first\n")
-        self.assertEqual((self.home / ".p10k.zsh.pre-pc-config.1").read_text(), "second\n")
+        self.assertEqual((self.home / ".config/starship.toml.pre-pc-config").read_text(), "first\n")
+        self.assertEqual((self.home / ".config/starship.toml.pre-pc-config.1").read_text(), "second\n")
 
     def test_a_link_to_the_users_own_file_is_kept(self):
-        own = self.tmp / "dotfiles-p10k"
+        own = self.tmp / "dotfiles-starship"
         own.write_text("mine\n")
-        (self.home / ".p10k.zsh").symlink_to(own)
+        (self.home / ".config").mkdir()
+        (self.home / ".config/starship.toml").symlink_to(own)
         self.install()
-        self.assert_linked(".p10k.zsh")
-        self.assertEqual(os.readlink(self.home / ".p10k.zsh.pre-pc-config"), str(own))
+        self.assert_linked(".config/starship.toml")
+        self.assertEqual(os.readlink(self.home / ".config/starship.toml.pre-pc-config"), str(own))
         self.assertEqual(own.read_text(), "mine\n")
 
     def test_a_folder_in_the_way_is_kept(self):

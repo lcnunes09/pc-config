@@ -95,17 +95,65 @@ install_oh_my_zsh() {
     https://github.com/zsh-users/zsh-syntax-highlighting "$custom/plugins/zsh-syntax-highlighting"
 }
 
+# True when dest is a link into this repo: what older installs made for files
+# that are now personal copies. A link to anything else is the user's own.
+is_link_into_repo() {
+  [[ -L "$1" && "$(readlink "$1")" == "$REPO_DIR"/* ]]
+}
+
+# Gives the user their own copy of a file the repo only has a default of, so
+# editing it never conflicts with `git pull`. A copy that exists is never touched
+# (nothing is replaced, so nothing needs a backup). An old link into the repo is
+# replaced by a copy of what it pointed at, so edits made through it are kept;
+# if that file is gone, the default is used.
+seed_personal_file() {
+  local default="$1" dest="$2"
+  if is_link_into_repo "$dest"; then
+    if [[ -e "$dest" ]]; then
+      cp -L "$dest" "$dest.tmp-pc-config" && mv -f "$dest.tmp-pc-config" "$dest"
+    else
+      rm -f "$dest"
+    fi
+    [[ -e "$dest" ]] && log "$dest is now your own copy, no longer a link into the repo"
+  fi
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    return
+  fi
+  mkdir -p "$(dirname "$dest")"
+  cp "$default" "$dest"
+  log "Created $dest from the repo's default. It is yours to edit."
+}
+
+# Older installs linked the welcome messages into Oh My Zsh's folder. Keeps what
+# that link pointed at as the user's own messages (if it was not made yet), then
+# removes the link. A real file there is not ours, so it is left alone.
+retire_old_messages_link() {
+  local old="$1/welcome-messages.zsh" mine="$2"
+  is_link_into_repo "$old" || return 0
+  if [[ -e "$old" && ! -e "$mine" ]]; then
+    mkdir -p "$(dirname "$mine")"
+    cp -L "$old" "$mine"
+  fi
+  rm -f "$old"
+}
+
 link_dotfiles() {
   log "Setting up ~/.zshrc to load the repo's zsh config..."
   bash "$REPO_DIR/scripts/setup-zshrc.sh" "$REPO_DIR"
 
   log "Linking dotfiles from repo..."
-  link_path "$REPO_DIR/zsh/.p10k.zsh" "$HOME/.p10k.zsh"
+  seed_personal_file "$REPO_DIR/zsh/defaults/p10k.zsh" "$HOME/.p10k.zsh"
+
+  # Welcome messages used to be linked here. Oh My Zsh loads every *.zsh in this
+  # folder, so the file now lives in your config folder instead.
+  local custom_dir="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
+  local messages="${XDG_CONFIG_HOME:-$HOME/.config}/pc-config/welcome-messages.zsh"
+  retire_old_messages_link "$custom_dir" "$messages"
+  seed_personal_file "$REPO_DIR/zsh/defaults/welcome-messages.zsh" "$messages"
 
   local custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
   mkdir -p "$custom"
   link_path "$REPO_DIR/zsh/custom/welcome.zsh" "$custom/welcome.zsh"
-  link_path "$REPO_DIR/zsh/custom/welcome-messages.zsh" "$custom/welcome-messages.zsh"
   link_path "$REPO_DIR/zsh/custom/themes/pc-config.zsh-theme" \
     "$custom/themes/pc-config.zsh-theme"
 
