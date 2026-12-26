@@ -92,7 +92,7 @@ class RunFromAnywhereTest(InstallerTestCase):
 
     def test_each_script_prints_its_messages_when_started_from_another_folder(self):
         for script, line in (("setup-welcome.sh", "Creating ~/.zshrc.local..."),
-                             ("setup-zshrc.sh", "Creating ~/.zshrc")):
+                             ("setup-zshrc.sh", "Created ~/.zshrc that loads pc-config")):
             with self.subTest(script):
                 result = self.run_script(script)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
