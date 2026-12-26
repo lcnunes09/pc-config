@@ -10,6 +10,9 @@
 # repo has moved. Anything already in ~/.zshrc is moved to a backup, never lost.
 set -euo pipefail
 
+# shellcheck source=scripts/lib/backup.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/backup.sh"
+
 REPO_DIR="$(cd "${1:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)"
 ZSHRC="$HOME/.zshrc"
 REPO_ZSHRC="$REPO_DIR/zsh/.zshrc"
@@ -39,16 +42,6 @@ EOF
   loader_block
 }
 
-# First free name, so an earlier backup is never overwritten.
-backup_path() {
-  local path="$HOME/.zshrc.pre-pc-config" n=1
-  while [[ -e "$path" || -L "$path" ]]; do
-    path="$HOME/.zshrc.pre-pc-config.$n"
-    n=$((n + 1))
-  done
-  printf '%s\n' "$path"
-}
-
 is_link_into_repo() {
   [[ -L "$ZSHRC" ]] && [[ "$(readlink -f "$ZSHRC")" == "$(readlink -f "$REPO_ZSHRC")" ]]
 }
@@ -63,7 +56,7 @@ repo_zshrc_has_local_changes() {
 replace_old_link() {
   if repo_zshrc_has_local_changes; then
     local backup
-    backup="$(backup_path)"
+    backup="$(backup_path "$ZSHRC")"
     cp "$REPO_ZSHRC" "$backup"
     warn "Other tools had added lines to the repo's zsh/.zshrc. A copy is in $backup."
     warn "Move any lines you still want into ~/.zshrc, then run in $REPO_DIR: git restore zsh/.zshrc"
@@ -75,7 +68,7 @@ replace_old_link() {
 
 back_up_and_replace() {
   local backup
-  backup="$(backup_path)"
+  backup="$(backup_path "$ZSHRC")"
   mv "$ZSHRC" "$backup"
   new_zshrc >"$ZSHRC"
   warn "Your previous ~/.zshrc was moved to $backup. Copy back any lines you still want."

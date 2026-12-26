@@ -21,14 +21,23 @@ Read this before running a script from the internet. `install.sh`:
 | Installs apt packages | system | The list is in [`packages.list`](packages.list). Needs `sudo` once. Skip with `--skip-apt`. |
 | Installs Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting | `~/.oh-my-zsh` | Skipped if already there. |
 | Makes `~/.zshrc` a small file of your own that loads [`zsh/.zshrc`](zsh/.zshrc) from this repo | `~` | An existing `~/.zshrc` is moved to `~/.zshrc.pre-pc-config` first, never deleted. See [Your `~/.zshrc`](#your-zshrc). |
-| **Replaces** `~/.p10k.zsh` with a link to this repo | `~` | Back up your own first if you have one. |
-| Links the welcome banner, themes and Starship config | `~/.oh-my-zsh/custom`, `~/.config/starship.toml` | |
+| Links the prompt config to this repo | `~/.p10k.zsh` | An existing one is backed up first. See [Backups](#backups). |
+| Links the welcome banner, theme and Starship config to this repo | `~/.oh-my-zsh/custom`, `~/.config/starship.toml` | Existing ones are backed up first. |
 | Creates `~/.zshrc.local` from the example and asks for a display name | `~` | Your personal file. Never committed. |
 | Copies an SSH config, and creates an Ed25519 key if you have none | `~/.ssh` | An existing `~/.ssh/config` or key is never overwritten. Skip with `--skip-ssh`. |
-| Links the `pc` command | `~/.local/bin/pc` | Also removes links there that point at commands this repo no longer has. |
+| Links the `pc` command | `~/.local/bin/pc` | An existing `pc` there is backed up first. Also removes links there that point at commands this repo no longer has. |
 | Sets your default shell to zsh | your account | May ask for your password. |
 
 It is safe to run again: every step checks what is already there.
+
+### Backups
+
+The installer never deletes a file of yours to make room for its own. It moves
+the old one next to the new one, with `.pre-pc-config` at the end of the name
+(for example `~/.p10k.zsh.pre-pc-config`), and prints where it went. If that
+name is taken it uses `.pre-pc-config.1`, `.2` and so on, so an earlier backup
+is never overwritten. Links left behind by a copy of this repo that you moved
+are simply updated.
 
 ---
 
@@ -196,8 +205,15 @@ rm ~/.config/starship.toml
 chsh -s /bin/bash
 ```
 
-Then restore your own `~/.zshrc` if you had one: the installer kept it as
-`~/.zshrc.pre-pc-config`. Copy over any lines other tools added to the removed
+Then restore your own files if you had any. This lists the
+[backups](#backups) the installer made; rename each one back to its name without
+`.pre-pc-config`:
+
+```bash
+find ~ -maxdepth 5 -name '*.pre-pc-config*' 2>/dev/null
+```
+
+Copy over any lines other tools added to the removed
 `~/.zshrc` that you still need. `~/.oh-my-zsh`, `~/.ssh` and
 `~/.zshrc.local` are left for you to keep or delete.
 
@@ -220,7 +236,7 @@ This repo is public, so it guards itself against leaking personal data:
 
 | Command | What it does |
 | --- | --- |
-| `make test` | Run the tests |
+| `make test` | Run the tests. The installer's run in a throwaway home folder, so they never touch yours |
 | `make check` | Tests plus the public-repo guard (what CI runs) |
 | `make hooks` | Run the guard before every commit |
 
