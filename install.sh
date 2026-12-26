@@ -4,6 +4,9 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/backup.sh
+source "$REPO_DIR/scripts/lib/backup.sh"
+
 SKIP_APT=false
 SKIP_SSH=false
 CLI_ONLY=false
@@ -35,9 +38,27 @@ require_cmd() {
   }
 }
 
-link_path() {
+# True for a link an earlier install made before the repo was moved: it points at
+# the same file of a repo that is no longer there, so there is nothing to keep.
+is_link_to_moved_repo() {
   local src="$1" dest="$2"
+  [[ -L "$dest" && ! -e "$dest" ]] && [[ "$(readlink "$dest")" == */"${src#"$REPO_DIR"/}" ]]
+}
+
+# Links dest to a file in this repo. Anything else already at dest (a file, a
+# folder or a link to somewhere else) is moved to a backup first, never lost.
+link_path() {
+  local src="$1" dest="$2" backup
+  # Already the same file: linked by an earlier run, or dest is inside the repo.
+  if [[ "$dest" -ef "$src" ]]; then
+    return
+  fi
   mkdir -p "$(dirname "$dest")"
+  if [[ -e "$dest" || -L "$dest" ]] && ! is_link_to_moved_repo "$src" "$dest"; then
+    backup="$(backup_path "$dest")"
+    mv "$dest" "$backup"
+    warn "Your previous $dest was moved to $backup"
+  fi
   ln -sfn "$src" "$dest"
 }
 
