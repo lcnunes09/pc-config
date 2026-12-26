@@ -100,6 +100,28 @@ class ApplyTest(unittest.TestCase):
         self.assertIn("not valid JSON", err)
         self.assertEqual(self.settings.read_text(), "{broken")
 
+    def test_write_refuses_settings_that_are_not_an_object(self):
+        for text in ("[1, 2]", "null", '"text"', "42"):
+            with self.subTest(text=text):
+                self.settings.write_text(text)
+                code, _, err = run("skills", "apply", "--write",
+                                   "--claude-dir", str(self.claude_dir))
+                self.assertEqual(code, 1)
+                self.assertIn(str(self.settings), err)
+                self.assertIn("not a JSON object", err)
+                self.assertNotIn("NoneType", err)
+                self.assertEqual(self.settings.read_text(), text)
+                self.assertEqual(list(self.claude_dir.glob("settings.json.bak-*")), [])
+
+    def test_write_refuses_skill_overrides_that_are_not_an_object(self):
+        text = '{"skillOverrides": ["retro"]}'
+        self.settings.write_text(text)
+        code, _, err = run("skills", "apply", "--write",
+                           "--claude-dir", str(self.claude_dir))
+        self.assertEqual(code, 1)
+        self.assertIn("skillOverrides", err)
+        self.assertEqual(self.settings.read_text(), text)
+
 
 
 class NoGh:

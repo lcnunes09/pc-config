@@ -76,6 +76,15 @@ def _print_missing(catalog: Catalog, missing: List[str]) -> None:
         print(f"Not installed: {', '.join(names)}  ->  {hint}")
 
 
+_JSON_KINDS = {list: "a list", str: "text", bool: "true/false",
+               int: "a number", float: "a number", type(None): "null"}
+
+
+def _json_kind(value: object) -> str:
+    """Name a JSON value in plain words instead of a Python type name."""
+    return _JSON_KINDS.get(type(value), "something else")
+
+
 def _save(settings_path: Path, overrides: Dict[str, str]) -> int:
     """Add the overrides to Claude Code's settings, keeping a backup."""
     try:
@@ -83,6 +92,12 @@ def _save(settings_path: Path, overrides: Dict[str, str]) -> int:
             if settings_path.exists() else {}
     except json.JSONDecodeError as exc:
         return fail(f"{settings_path} is not valid JSON ({exc}); not touching it.")
+    if not isinstance(settings, dict):
+        return fail(f"{settings_path} is not a JSON object (it holds "
+                    f"{_json_kind(settings)}); not touching it.")
+    if not isinstance(settings.get("skillOverrides", {}), dict):
+        return fail(f"{settings_path}: skillOverrides is not a JSON object; "
+                    "not touching it.")
 
     if settings_path.exists():
         backup = settings_path.with_name(
