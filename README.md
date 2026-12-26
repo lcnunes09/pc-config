@@ -99,7 +99,12 @@ If you installed before this change, your `~/.p10k.zsh` was a link into the
 repo. Run `./install.sh --skip-apt --skip-ssh` once after pulling: the link
 becomes a normal file with the same content, and the old welcome messages link
 in `~/.oh-my-zsh/custom` is replaced by a copy in `~/.config/pc-config`. Until
-you do, new terminals fall back to the repo's defaults.
+you do, new terminals fall back to the repo's defaults, and may print one
+harmless `no such file` line about `welcome-messages.zsh` at start. If
+`git pull` refuses because you changed `zsh/.p10k.zsh` or
+`zsh/custom/welcome-messages.zsh` in the repo, copy that file somewhere safe
+first, then run the installer once and put your version back at `~/.p10k.zsh`
+or `~/.config/pc-config/welcome-messages.zsh`.
 
 To get the current defaults back, rename your file and run the installer again.
 

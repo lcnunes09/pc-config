@@ -8,6 +8,7 @@ and a fork has nothing of its owner's to inherit.
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -165,6 +166,37 @@ class WelcomeLookupTest(PersonalFilesTestCase):
     def test_without_your_file_the_repo_defaults_are_used(self):
         (self.repo / MESSAGES).write_text(self.messages_saying("FROM-DEFAULTS"))
         self.assertIn("FROM-DEFAULTS", self.banner())
+
+
+@unittest.skipUnless(shutil.which("zsh"), "zsh is not installed")
+class PromptLookupTest(unittest.TestCase):
+    """A new terminal reads your ~/.p10k.zsh, and the repo's default when you
+    have none yet (the installer has not been re-run after an upgrade)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve() / "home"
+        self.fake_repo = Path(tmp.name).resolve() / "repo"
+        (self.home / ".oh-my-zsh").mkdir(parents=True)
+        (self.home / ".oh-my-zsh/oh-my-zsh.sh").write_text("")
+        (self.fake_repo / "zsh/defaults").mkdir(parents=True)
+        (self.fake_repo / P10K).write_text("PROMPT_FROM=repo-default\n")
+        self.env = {"HOME": str(self.home), "PATH": os.environ["PATH"],
+                    "PC_CONFIG_REPO": str(self.fake_repo)}
+
+    def prompt_source(self):
+        result = subprocess.run(
+            ["zsh", "-f", "-c", f'source "{REPO}/zsh/.zshrc"; print -r -- "$PROMPT_FROM"'],
+            env=self.env, cwd=self.home, capture_output=True, text=True, timeout=30)
+        return result.stdout.strip()
+
+    def test_your_own_file_wins(self):
+        (self.home / MY_P10K).write_text("PROMPT_FROM=mine\n")
+        self.assertEqual(self.prompt_source(), "mine")
+
+    def test_without_your_file_the_repo_default_is_used(self):
+        self.assertEqual(self.prompt_source(), "repo-default")
 
 
 if __name__ == "__main__":
