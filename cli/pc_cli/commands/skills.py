@@ -83,6 +83,12 @@ def _save(settings_path: Path, overrides: Dict[str, str]) -> int:
             if settings_path.exists() else {}
     except json.JSONDecodeError as exc:
         return fail(f"{settings_path} is not valid JSON ({exc}); not touching it.")
+    if not isinstance(settings, dict):
+        return fail(f"{settings_path} is not a JSON object (it holds "
+                    f"{type(settings).__name__}); not touching it.")
+    if not isinstance(settings.get("skillOverrides", {}), dict):
+        return fail(f"{settings_path}: skillOverrides is not a JSON object; "
+                    "not touching it.")
 
     if settings_path.exists():
         backup = settings_path.with_name(
