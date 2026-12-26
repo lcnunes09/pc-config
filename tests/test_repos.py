@@ -1,8 +1,10 @@
 """Tests for repos.py: finding repos, reading their state, and safe pulling."""
+import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from gitfixtures import GitRepoTestCase, commit, git
+from gitfixtures import GitRepoTestCase, commit, git, make_unreadable
 from pc_cli.git import GitRunner
 from pc_cli.repos import (Outcome, RepoStatus, decide, find_repos,
                           parse_status, sync_repo)
@@ -107,6 +109,36 @@ class FindReposTest(GitRepoTestCase):
 
     def test_missing_root_gives_empty_list(self):
         self.assertEqual(find_repos(self.dev / "nope"), [])
+
+    def test_unreadable_folder_is_reported_and_the_rest_still_found(self):
+        api, web = self.clone("api"), self.clone("web")
+        locked = self.dev / "locked"
+        locked.mkdir()
+        make_unreadable(self, locked)
+        for depth in (1, 2):
+            with self.subTest(depth=depth):
+                problems = {}
+                found = find_repos(self.dev, depth, problems.__setitem__)
+                self.assertEqual(found, [api, web])
+                self.assertEqual(list(problems), [locked])
+
+    def test_folder_that_cannot_be_listed_is_reported_and_skipped(self):
+        """Same rule without real permissions, so it also runs as root."""
+        api = self.clone("api")
+        locked = self.dev / "locked"
+        locked.mkdir()
+        real_scandir = os.scandir
+
+        def scandir(folder):
+            if Path(folder) == locked:
+                raise PermissionError(13, "Permission denied", str(folder))
+            return real_scandir(folder)
+
+        problems = {}
+        with mock.patch("pc_cli.repos.os.scandir", scandir):
+            found = find_repos(self.dev, on_error=problems.__setitem__)
+        self.assertEqual(found, [api])
+        self.assertEqual(list(problems), [locked])
 
 
 class SyncRepoTest(GitRepoTestCase):

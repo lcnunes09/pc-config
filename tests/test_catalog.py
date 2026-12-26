@@ -89,6 +89,43 @@ class LoadCatalogTest(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "not valid JSON"):
             load_catalog(Path(tmp.name))
 
+    def test_rejects_a_file_with_the_wrong_structure(self):
+        """Valid JSON of the wrong shape gets a message, never a traceback."""
+        good = {"stages": ["Build"], "skills": [skill_entry()]}
+        cases = {
+            "a list instead of an object": ([], "must be an object"),
+            "stages is null": ({**good, "stages": None}, '"stages" must be a list'),
+            "stages is text": ({**good, "stages": "Build"}, '"stages" must be a list'),
+            "a stage is a number": ({**good, "stages": ["Build", 1]}, '"stages" must be a list'),
+            "skills is an object": ({**good, "skills": {}}, '"skills" must be a list'),
+            "a skill is text": ({**good, "skills": ["qa"]}, r"skills\[0\]: must be an object"),
+            "a field is a number": ({**good, "skills": [skill_entry(source=1)]},
+                                    r"skills\[0\]: \"source\" must be text"),
+            "enabled is text": ({**good, "skills": [skill_entry(enabled="false")]},
+                                r"skills\[0\]: \"enabled\" must be true or false"),
+            "install is a list": ({**good, "install": []}, '"install" must be an object'),
+            "an install hint is a list": ({**good, "install": {"gstack": []}},
+                                          '"install" must be an object'),
+        }
+        for name, (data, message) in cases.items():
+            with self.subTest(name), self.assertRaisesRegex(CatalogError, message):
+                load_catalog(write_catalog(data))
+
+    def test_every_error_names_the_file(self):
+        """There can be two lists, so the message says which one to fix."""
+        path = write_catalog({"stages": ["Plan"], "skills": [skill_entry()]})
+        with self.assertRaisesRegex(CatalogError, str(path)):
+            load_catalog(path)
+
+    def test_rejects_files_that_cannot_be_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(CatalogError, "can't be read"):
+                load_catalog(Path(tmp))              # a folder, not a file
+            binary = Path(tmp) / "skills.json"
+            binary.write_bytes(b"\xff\xfe\x00")
+            with self.assertRaisesRegex(CatalogError, "not valid UTF-8"):
+                load_catalog(binary)
+
     def test_real_repo_catalog_is_valid(self):
         """Guards the real data file: a typo there fails CI, not your terminal."""
         catalog = load_catalog(REPO_CATALOG)

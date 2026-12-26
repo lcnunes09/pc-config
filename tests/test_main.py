@@ -8,8 +8,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from gitfixtures import GitRepoTestCase, git, merge_on_remote, start_branch
+from gitfixtures import (GitRepoTestCase, git, make_unreadable, merge_on_remote,
+                         start_branch)
 from pc_cli.main import main
+from pc_cli.paths import home_relative
 
 
 def run(*args) -> tuple:
@@ -37,6 +39,25 @@ class MainTest(unittest.TestCase):
         for command in ("pc skills apply", "pc gstack install", "pc start", "pc help"):
             self.assertIn(command, out)
         self.assertIn("e.g. pc start --no-pull", out)
+
+    def test_skills_points_at_the_list_in_use(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = Path(tmp) / "mine.json"
+            mine.write_text('{"stages": [], "skills": []}', encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PC_SKILLS_FILE": str(mine)}):
+                _, out, _ = run("skills", "--no-color")
+        self.assertIn(f"Edit the list in {home_relative(mine)}", out)
+
+    def test_malformed_skills_file_is_a_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = Path(tmp) / "mine.json"
+            mine.write_text('{"stages": null}', encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PC_SKILLS_FILE": str(mine)}):
+                for command in (["skills"], ["skills", "apply"]):
+                    with self.subTest(command):
+                        code, _, err = run(*command)
+                        self.assertEqual(code, 1)
+                        self.assertIn(f"pc: {mine}: \"stages\" must be a list", err)
 
     def test_unknown_command_fails(self):
         with self.assertRaises(SystemExit) as ctx:
@@ -125,6 +146,22 @@ class StartTest(StartTestCase):
         code, _, err = run("start", "--root", str(self.dev / "nope"))
         self.assertEqual(code, 1)
         self.assertIn("is not a folder", err)
+
+    def test_unreadable_folder_is_skipped_with_a_warning(self):
+        self.clone("api")
+        locked = self.dev / "locked"
+        locked.mkdir()
+        make_unreadable(self, locked)
+        code, out, err = run("start", "--root", str(self.dev), "--no-color")
+        self.assertEqual(code, 0)
+        self.assertIn("api", out)
+        self.assertIn(f"pc: skipped {locked} (Permission denied)", err)
+
+    def test_unreadable_root_is_an_error(self):
+        make_unreadable(self, self.dev)
+        code, out, err = run("start", "--root", str(self.dev))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(f"can't read {self.dev}", err)
 
     def test_root_comes_from_env_var(self):
         self.clone("api")

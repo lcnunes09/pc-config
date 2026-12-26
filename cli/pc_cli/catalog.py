@@ -94,24 +94,68 @@ def load_catalog(path: Optional[Path] = None) -> Catalog:
     # Resolved per call, not at import, so a new user file is picked up at once.
     path = catalog_path() if path is None else path
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return _parse_catalog(_read_json(Path(path)))
+    except CatalogError as exc:
+        # There can be two lists (starter and yours), so always say which one.
+        raise CatalogError(f"{path}: {exc}") from None
+
+
+def _read_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise CatalogError(f"{path}: file not found")
+        raise CatalogError("file not found") from None
+    except OSError as exc:
+        raise CatalogError(f"can't be read ({exc.strerror})") from None
+    except UnicodeDecodeError:
+        raise CatalogError("not valid UTF-8 text") from None
     except json.JSONDecodeError as exc:
-        raise CatalogError(f"{path}: not valid JSON ({exc})")
+        raise CatalogError(f"not valid JSON ({exc})") from None
 
+
+def _parse_catalog(data: object) -> Catalog:
+    """Check the shape first, so the rest of the code can trust the types."""
+    if not isinstance(data, dict):
+        raise CatalogError('must be an object with "stages" and "skills"')
     stages = data.get("stages", [])
-    skills = [_parse_skill(entry, i, stages) for i, entry in enumerate(data.get("skills", []))]
+    if not _is_list_of_text(stages):
+        raise CatalogError('"stages" must be a list of names')
+    entries = data.get("skills", [])
+    if not isinstance(entries, list):
+        raise CatalogError('"skills" must be a list')
+
+    skills = [_parse_skill(entry, i, stages) for i, entry in enumerate(entries)]
     _check_no_duplicates(skills)
-    hints = {k: v for k, v in data.get("install", {}).items() if not k.startswith("_")}
-    return Catalog(stages=stages, skills=skills, install_hints=hints)
+    return Catalog(stages=stages, skills=skills,
+                   install_hints=_parse_install_hints(data.get("install", {})))
 
 
-def _parse_skill(entry: dict, index: int, stages: List[str]) -> Skill:
+def _is_list_of_text(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def _parse_install_hints(install: object) -> Dict[str, str]:
+    problem = CatalogError('"install" must be an object of source names and instructions')
+    if not isinstance(install, dict):
+        raise problem
+    hints = {k: v for k, v in install.items() if not k.startswith("_")}  # "_comment"
+    if not all(isinstance(v, str) for v in hints.values()):
+        raise problem
+    return hints
+
+
+def _parse_skill(entry: object, index: int, stages: List[str]) -> Skill:
     where = f"skills[{index}]"
+    if not isinstance(entry, dict):
+        raise CatalogError(f"{where}: must be an object")
     missing = [name for name in REQUIRED_FIELDS if name not in entry]
     if missing:
         raise CatalogError(f"{where}: missing field(s) {', '.join(missing)}")
+
+    for f in fields(Skill):
+        if not isinstance(entry[f.name], f.type):
+            wanted = "true or false" if f.type is bool else "text"
+            raise CatalogError(f'{where}: "{f.name}" must be {wanted}')
 
     skill = Skill(**{name: entry[name] for name in REQUIRED_FIELDS})
     if skill.stage not in stages:

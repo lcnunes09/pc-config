@@ -22,16 +22,16 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
-from pc_cli.catalog import CatalogError, load_catalog
+from pc_cli.catalog import CatalogError, catalog_path, load_catalog, user_catalog_path
 from pc_cli.git import GitRunner
 from pc_cli.github import GhPullRequests
 from pc_cli.help import add_command, render_help
 from pc_cli.gstack import (
     Step, gstack_includes, install_steps, is_installed, missing_prerequisites)
 from pc_cli.overrides import find_installed_skills, merge_overrides, plan_overrides
-from pc_cli.render import render_skills
+from pc_cli.render import edit_hint, render_skills
 from pc_cli.render_repos import render_repos
 from pc_cli.repos import DEFAULT_DEPTH, find_repos, sync_all
 
@@ -124,7 +124,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                              color=sys.stdout.isatty() and not args.no_color)
         if args.command == "skills":
             color = sys.stdout.isatty() and not args.no_color
-            sys.stdout.write(render_skills(load_catalog(), color=color))
+            path = catalog_path()
+            sys.stdout.write(render_skills(load_catalog(path), color=color,
+                                           hint=edit_hint(path, user_catalog_path())))
             return 0
     except CatalogError as exc:
         print(f"pc: {exc}", file=sys.stderr)
@@ -135,11 +137,18 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 def cmd_start(root: Path, depth: int, pull: bool, color: bool) -> int:
     root = root.expanduser()
-    if not root.is_dir():
+    if not os.path.isdir(root):     # unlike Path.is_dir(), never raises
         print(f"{program_name()}: {root} is not a folder. "
               f"Use --root or set PC_DEV_ROOT.", file=sys.stderr)
         return 1
-    repos = find_repos(root, depth)
+    unreadable: Dict[Path, OSError] = {}
+    repos = find_repos(root, depth, unreadable.__setitem__)
+    if root in unreadable:
+        print(f"{program_name()}: can't read {root} ({unreadable[root].strerror})",
+              file=sys.stderr)
+        return 1
+    for folder, error in unreadable.items():
+        print(f"{program_name()}: skipped {folder} ({error.strerror})", file=sys.stderr)
     if repos:
         print(f"Fetching {len(repos)} repos...", file=sys.stderr)
     prs = GhPullRequests()
