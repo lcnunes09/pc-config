@@ -5,6 +5,9 @@ Messages: every script prints progress as a cyan `==>` line and problems as a
 yellow `!!>` line. Downloads: each extra Oh My Zsh piece is cloned once, shallow,
 into the custom folder, and is skipped when it is already there.
 """
+import os
+import subprocess
+
 from installerfixtures import InstallerTestCase
 
 LOG = "\033[1;36m==>\033[0m "
@@ -72,3 +75,25 @@ class DownloadTest(InstallerTestCase):
         for _, _, folder in CLONES:
             with self.subTest(folder):
                 self.assertTrue((elsewhere / folder).is_dir())
+
+
+class RunFromAnywhereTest(InstallerTestCase):
+    """The scripts find the shared files next to themselves, not in the folder
+    the user happens to be standing in."""
+
+    def run_script(self, name, *args):
+        elsewhere = self.tmp / "elsewhere"
+        elsewhere.mkdir(exist_ok=True)
+        env = {"HOME": str(self.home), "USER": "tester", "PATH": os.environ["PATH"],
+               "PC_WELCOME_NAME": "Tester"}
+        return subprocess.run(
+            ["bash", str(self.repo / "scripts" / name), *args], cwd=elsewhere, env=env,
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    def test_each_script_prints_its_messages_when_started_from_another_folder(self):
+        for script, line in (("setup-welcome.sh", "Creating ~/.zshrc.local..."),
+                             ("setup-zshrc.sh", "Creating ~/.zshrc")):
+            with self.subTest(script):
+                result = self.run_script(script)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(LOG + line, result.stdout)

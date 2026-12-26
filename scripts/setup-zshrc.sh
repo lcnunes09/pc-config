@@ -21,7 +21,6 @@ REPO_ZSHRC="$REPO_DIR/zsh/.zshrc"
 BEGIN="# >>> pc-config >>>"
 END="# <<< pc-config <<<"
 
-
 # The block that loads the repo config. %q quotes the path, so a folder name
 # with spaces, quotes or `$` can't break the file or run anything.
 loader_block() {

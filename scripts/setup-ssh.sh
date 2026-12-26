@@ -11,7 +11,6 @@ SSH_DIR="$HOME/.ssh"
 KEY_PATH="$SSH_DIR/id_ed25519"
 CONFIG_SRC="$REPO_DIR/ssh/config"
 
-
 mkdir -p "$SSH_DIR"
 chmod 700 "$SSH_DIR"
 

@@ -10,7 +10,6 @@ source "$REPO_DIR/scripts/lib/messages.sh"
 LOCAL_FILE="$HOME/.zshrc.local"
 EXAMPLE="$REPO_DIR/zsh/.zshrc.local.example"
 
-
 ensure_local_file() {
   if [[ ! -f "$LOCAL_FILE" ]]; then
     log "Creating ~/.zshrc.local..."
