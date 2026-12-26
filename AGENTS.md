@@ -11,10 +11,10 @@ remove it from history, forks or closed pull requests.
 
 ## Rules
 
-1. **Nothing personal in tracked files.** No real names, email addresses,
-   machine names, usernames, home folder paths, account or project IDs, tokens,
-   or lists of the owner's own repos, tools or habits. Use placeholders such as
-   `you@example.com`, `~`, `$HOME`, `<you>`.
+1. **Nothing personal in tracked files, file names or commit messages.**
+   No real names, email addresses, machine names, usernames, home folder paths,
+   account or project IDs, tokens, or lists of the owner's own repos, tools or
+   habits. Use placeholders such as `you@example.com`, `~`, `$HOME`, `<you>`.
 2. **Personal values live outside git.** Put them in a gitignored file:
    `~/.zshrc.local` for shell settings, `~/.config/pc-config/` for `pc`
    settings, or any `*.local` file. When you add a setting, ship a tracked
@@ -52,7 +52,7 @@ remove it from history, forks or closed pull requests.
 ## Useful commands
 
 - `make check`: tests plus the public-repo guard (what CI runs, minus gitleaks).
-- `make hooks`: install the pre-commit hook.
+- `make hooks`: install the git hooks (they check files and commit messages).
 
 ## Writing docs
 

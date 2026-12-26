@@ -38,6 +38,9 @@ jobs:
         # On forks and on PRs from forks the secret is empty and only generic rules run.
         env:
           PUBLIC_GUARD_WORDS: ${{ secrets.PUBLIC_GUARD_WORDS }}
+          # A pull request's own commit messages, while they can still be reworded.
+          # Empty on main: what is there is already published.
+          COMMITS: ${{ github.event_name == 'pull_request' && format('origin/{0}..{1}', github.base_ref, github.event.pull_request.head.sha) || '' }}
         run: make check-public
       - name: Scan every commit for secrets with gitleaks
         # A fixed gitleaks release, checked against its published SHA-256 before it runs,

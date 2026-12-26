@@ -222,7 +222,7 @@ This repo is public, so it guards itself against leaking personal data:
 | --- | --- |
 | `make test` | Run the tests |
 | `make check` | Tests plus the public-repo guard (what CI runs) |
-| `make hooks` | Run the guard before every commit |
+| `make hooks` | Run the guard on every commit, on both the files and the message |
 
 `make` comes with `install.sh` (it's in `packages.list`). Without it, install it
 with `sudo apt install -y make`, or run what `make hooks` runs:
@@ -232,7 +232,10 @@ Code blocks in this README are meant to be pasted as they are, so they hold no
 `# comments` (zsh can run `#` as a command). `tests/test_readme.py` checks that.
 
 The guard fails on secrets (keys, tokens), real email addresses and home folder
-paths with a real user name. To also catch your own names, put one word per line
+paths with a real user name (Linux, Mac or Windows). It checks three places: what
+is in tracked files, the names of those files, and the messages of commits that
+aren't on `main` yet. It can't check text typed into GitHub's own merge box, or
+the name and email git records as a commit's author. To also catch your own names, put one word per line
 in `.public-guard.local` (gitignored). In CI, put the same words, comma
 separated, in an Actions secret named `PUBLIC_GUARD_WORDS`. CI also runs
 [gitleaks](https://github.com/gitleaks/gitleaks) over the full history.

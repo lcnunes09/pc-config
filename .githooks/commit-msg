@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Commit-msg hook: git runs it with the file that holds the new commit message.
+# Installed with `make hooks`, together with pre-commit.
+#
+# Commit messages are published with the code, and rewording one after a push
+# means rewriting history. Here the commit doesn't exist yet, so the fix is just
+# typing the message again. CI checks the messages of a pull request too.
+set -euo pipefail
+REPO_DIR="$(git rev-parse --show-toplevel)"
+
+PYTHONPATH="$REPO_DIR/cli" python3 -m pc_cli.guard --message "$1" --repo "$REPO_DIR"
