@@ -21,7 +21,8 @@ Read this before running a script from the internet. `install.sh`:
 | Installs apt packages | system | The list is in [`packages.list`](packages.list). Needs `sudo` once. Skip with `--skip-apt`. |
 | Installs Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting | `~/.oh-my-zsh` | Skipped if already there. |
 | Makes `~/.zshrc` a small file of your own that loads [`zsh/.zshrc`](zsh/.zshrc) from this repo | `~` | An existing `~/.zshrc` with content is moved to `~/.zshrc.pre-pc-config` first, never deleted. An empty one, or a link to a file that is gone, is just replaced. See [Your `~/.zshrc`](#your-zshrc). |
-| Links the prompt config to this repo | `~/.p10k.zsh` | An existing one is backed up first. See [Backups](#backups). |
+| Copies the default prompt settings once | `~/.p10k.zsh` | Your own file from then on: an existing one is never touched. A link into the repo left by an older install becomes a copy that keeps your edits. See [Your prompt and welcome messages](#your-prompt-and-welcome-messages). |
+| Copies the default welcome messages once | `~/.config/pc-config/welcome-messages.zsh` (or under `$XDG_CONFIG_HOME`) | Same rules as the prompt file. |
 | Links the welcome banner, theme and Starship config to this repo | `~/.oh-my-zsh/custom`, `~/.config/starship.toml` | Existing ones are backed up first. |
 | Creates `~/.zshrc.local` from the example and asks for a display name | `~` | Your personal file. Never committed. Any characters in the name are saved as plain text, so `$(...)` or quotes can't run or break new terminals. |
 | Copies an SSH config, and creates an Ed25519 key if you have none | `~/.ssh` | An existing `~/.ssh/config` or key is never overwritten. If a key has lost its `.pub` file, the installer says so and carries on. Skip with `--skip-ssh`. |
@@ -81,10 +82,26 @@ original never conflicts with them.
 | Your own version of an alias this repo sets (`ll`, `la`, `gs`, `gd`, `gco`, `..`, `...`) | `~/.zshrc.local`: for example `alias gs='git status'`. Yours always wins, over this repo's and Oh My Zsh's | No |
 | Your Claude skills list | `~/.config/pc-config/skills.json` (copy [`claude/skills.json`](claude/skills.json) there first) | No |
 | Where `pc start` looks for repos | `export PC_DEV_ROOT=~/code` in `~/.zshrc.local` | No |
-| Welcome messages | [`zsh/custom/welcome-messages.zsh`](zsh/custom/welcome-messages.zsh) | Yes, in your fork |
-| The prompt | run `p10k configure` (saves to `zsh/.p10k.zsh`). See [docs/POWERLEVEL10K.md](docs/POWERLEVEL10K.md) | Yes, in your fork |
+| Welcome messages | `~/.config/pc-config/welcome-messages.zsh` (a copy of [`zsh/defaults/welcome-messages.zsh`](zsh/defaults/welcome-messages.zsh)) | No |
+| The prompt | `~/.p10k.zsh`: run `p10k configure`. See [docs/POWERLEVEL10K.md](docs/POWERLEVEL10K.md) | No |
 | apt packages | [`packages.list`](packages.list) | Yes, in your fork |
 | Lines other tools add (nvm, bun, ...) | `~/.zshrc`, below the pc-config block | No |
+
+### Your prompt and welcome messages
+
+The repo only ships generic defaults, in [`zsh/defaults/`](zsh/defaults). The
+first time you run `install.sh`, each one is copied into a file of your own that
+git doesn't track, and the installer never overwrites it again. So you can
+tune your prompt or rewrite your welcome messages and still `git pull` without a
+conflict.
+
+If you installed before this change, your `~/.p10k.zsh` was a link into the
+repo. Run `./install.sh --skip-apt --skip-ssh` once after pulling: the link
+becomes a normal file with the same content, and the old welcome messages link
+in `~/.oh-my-zsh/custom` is replaced by a copy in `~/.config/pc-config`. Until
+you do, new terminals fall back to the repo's defaults.
+
+To get the current defaults back, rename your file and run the installer again.
 
 ### Your `~/.zshrc`
 
@@ -203,8 +220,8 @@ These commands remove pc-config's `~/.zshrc` and the links into this repo, and
 switch your shell back to bash:
 
 ```bash
-rm ~/.zshrc ~/.p10k.zsh ~/.local/bin/pc
-rm ~/.oh-my-zsh/custom/welcome*.zsh ~/.oh-my-zsh/custom/themes/pc-config.zsh-theme
+rm ~/.zshrc ~/.local/bin/pc
+rm ~/.oh-my-zsh/custom/welcome.zsh ~/.oh-my-zsh/custom/themes/pc-config.zsh-theme
 rm ~/.config/starship.toml
 chsh -s /bin/bash
 ```

@@ -16,8 +16,10 @@ _pc_welcome_show() {
   host="$(hostname -s 2>/dev/null || hostname)"
   os_line="$(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME" || uname -s)"
 
-  local _welcome_msgs="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/welcome-messages.zsh"
-  [[ -f "$_welcome_msgs" ]] || _welcome_msgs="${PC_CONFIG_REPO:-$HOME/dev/pc-config}/zsh/custom/welcome-messages.zsh"
+  # Your own messages (copied from zsh/defaults by install.sh) come first; the
+  # repo's defaults are the fallback, so a missing file never breaks the banner.
+  local _welcome_msgs="${XDG_CONFIG_HOME:-$HOME/.config}/pc-config/welcome-messages.zsh"
+  [[ -f "$_welcome_msgs" ]] || _welcome_msgs="${PC_CONFIG_REPO:-$HOME/dev/pc-config}/zsh/defaults/welcome-messages.zsh"
   [[ -f "$_welcome_msgs" ]] && source "$_welcome_msgs"
 
   if typeset -f _pc_welcome_message_for_hour >/dev/null; then

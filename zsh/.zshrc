@@ -41,7 +41,13 @@ else
 
   source "$ZSH/oh-my-zsh.sh"
 
-  [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+  # Your own prompt settings (install.sh copies the default there once), else the
+  # repo's default, so a missing file still gives a working prompt.
+  if [[ -f ~/.p10k.zsh ]]; then
+    source ~/.p10k.zsh
+  elif [[ -f "$PC_CONFIG_REPO/zsh/defaults/p10k.zsh" ]]; then
+    source "$PC_CONFIG_REPO/zsh/defaults/p10k.zsh"
+  fi
 
   # After init (deferred via precmd — safe for Powerlevel10k instant prompt)
   [[ -f "${ZSH_CUSTOM:-$ZSH/custom}/welcome.zsh" ]] && source "${ZSH_CUSTOM}/welcome.zsh"
