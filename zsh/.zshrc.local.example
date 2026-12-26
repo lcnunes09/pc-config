@@ -7,6 +7,10 @@
 # git config --global user.name "Your Name"
 # git config --global user.email "you@example.com"
 
+# Optional: your own version of an alias the repo sets (ll, la, gs, gd, gco).
+# Yours wins over the repo's and Oh My Zsh's.
+# alias gs='git status'
+
 # Optional: your own name for the pc command
 # alias myname=pc
 

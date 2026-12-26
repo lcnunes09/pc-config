@@ -78,6 +78,7 @@ original never conflicts with them.
 | --- | --- | --- |
 | Your display name, host name, theme, git identity, aliases | `~/.zshrc.local` (example: [`zsh/.zshrc.local.example`](zsh/.zshrc.local.example)) | No |
 | Your own name for the `pc` command | `~/.zshrc.local`: `alias myname=pc` | No |
+| Your own version of an alias this repo sets (`ll`, `la`, `gs`, `gd`, `gco`, `..`, `...`) | `~/.zshrc.local`: for example `alias gs='git status'`. Yours always wins, over this repo's and Oh My Zsh's | No |
 | Your Claude skills list | `~/.config/pc-config/skills.json` (copy [`claude/skills.json`](claude/skills.json) there first) | No |
 | Where `pc start` looks for repos | `export PC_DEV_ROOT=~/code` in `~/.zshrc.local` | No |
 | Welcome messages | [`zsh/custom/welcome-messages.zsh`](zsh/custom/welcome-messages.zsh) | Yes, in your fork |
