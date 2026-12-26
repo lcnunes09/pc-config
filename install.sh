@@ -9,6 +9,10 @@ USER="${USER:-$(id -un)}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/backup.sh
 source "$REPO_DIR/scripts/lib/backup.sh"
+# shellcheck source=scripts/lib/messages.sh
+source "$REPO_DIR/scripts/lib/messages.sh"
+# shellcheck source=scripts/lib/download.sh
+source "$REPO_DIR/scripts/lib/download.sh"
 
 SKIP_APT=false
 SKIP_SSH=false
@@ -30,9 +34,6 @@ for arg in "$@"; do
       ;;
   esac
 done
-
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m!!>\033[0m %s\n' "$*"; }
 
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || {
@@ -86,23 +87,12 @@ install_oh_my_zsh() {
 
   local custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
 
-  if [[ ! -d "$custom/themes/powerlevel10k" ]]; then
-    log "Installing Powerlevel10k theme..."
-    git clone --depth=1 https://github.com/romkatv/powerlevel10k.git \
-      "$custom/themes/powerlevel10k"
-  fi
-
-  if [[ ! -d "$custom/plugins/zsh-autosuggestions" ]]; then
-    log "Installing zsh-autosuggestions..."
-    git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions \
-      "$custom/plugins/zsh-autosuggestions"
-  fi
-
-  if [[ ! -d "$custom/plugins/zsh-syntax-highlighting" ]]; then
-    log "Installing zsh-syntax-highlighting..."
-    git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting \
-      "$custom/plugins/zsh-syntax-highlighting"
-  fi
+  clone_once "Powerlevel10k theme" \
+    https://github.com/romkatv/powerlevel10k.git "$custom/themes/powerlevel10k"
+  clone_once "zsh-autosuggestions" \
+    https://github.com/zsh-users/zsh-autosuggestions "$custom/plugins/zsh-autosuggestions"
+  clone_once "zsh-syntax-highlighting" \
+    https://github.com/zsh-users/zsh-syntax-highlighting "$custom/plugins/zsh-syntax-highlighting"
 }
 
 link_dotfiles() {

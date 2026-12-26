@@ -5,10 +5,11 @@ set -euo pipefail
 USER="${USER:-$(id -un)}"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/lib/messages.sh
+source "$REPO_DIR/scripts/lib/messages.sh"
 LOCAL_FILE="$HOME/.zshrc.local"
 EXAMPLE="$REPO_DIR/zsh/.zshrc.local.example"
 
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 
 ensure_local_file() {
   if [[ ! -f "$LOCAL_FILE" ]]; then

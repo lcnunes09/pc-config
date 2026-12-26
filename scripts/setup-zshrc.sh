@@ -12,6 +12,8 @@ set -euo pipefail
 
 # shellcheck source=scripts/lib/backup.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/backup.sh"
+# shellcheck source=scripts/lib/messages.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/messages.sh"
 
 REPO_DIR="$(cd "${1:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)"
 ZSHRC="$HOME/.zshrc"
@@ -19,8 +21,6 @@ REPO_ZSHRC="$REPO_DIR/zsh/.zshrc"
 BEGIN="# >>> pc-config >>>"
 END="# <<< pc-config <<<"
 
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m!!>\033[0m %s\n' "$*"; }
 
 # The block that loads the repo config. %q quotes the path, so a folder name
 # with spaces, quotes or `$` can't break the file or run anything.
