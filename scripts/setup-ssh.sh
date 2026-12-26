@@ -5,12 +5,11 @@ set -euo pipefail
 USER="${USER:-$(id -un)}"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/lib/messages.sh
+source "$REPO_DIR/scripts/lib/messages.sh"
 SSH_DIR="$HOME/.ssh"
 KEY_PATH="$SSH_DIR/id_ed25519"
 CONFIG_SRC="$REPO_DIR/ssh/config"
-
-warn() { printf '\033[1;33m!!>\033[0m %s\n' "$*"; }
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 
 mkdir -p "$SSH_DIR"
 chmod 700 "$SSH_DIR"
