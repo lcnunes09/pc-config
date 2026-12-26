@@ -3,7 +3,9 @@
 ~/.zshrc has its own rules and its own tests, in test_zshrc_loader.py.
 """
 import os
+import subprocess
 import unittest
+from pathlib import Path
 
 from installerfixtures import InstallerTestCase
 
@@ -176,6 +178,52 @@ class BackupTest(LinkAssertions):
         welcome = self.repo / "zsh/custom/welcome.zsh"
         self.assertFalse(welcome.is_symlink())
         self.assertEqual(welcome.read_text(), before)
+
+
+class WelcomeNameTest(InstallerTestCase):
+    """The name is saved in ~/.zshrc.local, a file every new terminal runs.
+    Whatever is typed must come back as plain text and never run as a command."""
+
+    ODD_NAMES = [
+        "$(touch pwned)", "`touch pwned`", 'say "hi"', "back\\slash",
+        "a&b/c", "it's", "50% $HOME ${USER}",
+    ]
+
+    def saved_name(self):
+        """What a shell reads back from the file, run in a folder we can inspect."""
+        result = subprocess.run(
+            ["bash", "-c", 'source "$HOME/.zshrc.local"; printf %s "$PC_WELCOME_NAME"'],
+            env={"HOME": str(self.home), "PATH": os.environ["PATH"]},
+            cwd=self.tmp, capture_output=True, text=True, check=True)
+        return result.stdout
+
+    def test_odd_names_are_saved_as_typed_and_never_run(self):
+        for name in self.ODD_NAMES:
+            with self.subTest(name):
+                (self.home / ".zshrc.local").unlink(missing_ok=True)
+                (self.tmp / "pwned").unlink(missing_ok=True)
+                self.install("--skip-apt", "--skip-ssh", PC_WELCOME_NAME=name)
+                self.assertEqual(self.saved_name(), name)
+                self.assertFalse((self.tmp / "pwned").exists())
+
+
+class SetupEdgeCasesTest(InstallerTestCase):
+    def test_a_key_without_its_public_file_does_not_stop_the_install(self):
+        ssh = self.home / ".ssh"
+        ssh.mkdir()
+        (ssh / "id_ed25519").write_text("private\n")
+        result = self.install()
+        self.assertIn("id_ed25519.pub", result.stdout + result.stderr, "say what is missing")
+        self.assertEqual(self.calls("chsh"), [f"chsh -s {self.stubs}/zsh"],
+                         "setup went on to the last step")
+        self.assertEqual((ssh / "id_ed25519").read_text(), "private\n")
+        self.assertFalse((ssh / "id_ed25519.pub").exists(), "never invent a key file")
+
+    def test_install_works_when_user_is_not_set(self):
+        self.install(USER=None)
+        asked = Path(f"{self.stub_log}.users").read_text().split()
+        self.assertEqual(len(asked), 1)
+        self.assertTrue(asked[0], "the account lookup needs a real name")
 
 
 if __name__ == "__main__":

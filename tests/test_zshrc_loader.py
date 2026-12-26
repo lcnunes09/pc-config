@@ -96,6 +96,22 @@ class ZshrcLoaderTest(unittest.TestCase):
         self.assertEqual((self.home / backup).read_text(), "alias mine=true\n")
         self.assertIn(BEGIN, self.zshrc.read_text())
 
+    def test_a_broken_link_is_not_an_earlier_zshrc(self):
+        """A link to a file that is gone holds nothing to keep, so nothing is saved."""
+        self.zshrc.symlink_to(self.tmp / "gone" / ".zshrc")
+        result = self.run_setup()
+        self.assertEqual(self.backups(), [])
+        self.assertNotIn("previous", result.stdout + result.stderr)
+        self.assertFalse(self.zshrc.is_symlink())
+        self.assertIn(BEGIN, self.zshrc.read_text())
+
+    def test_an_empty_zshrc_is_not_saved_either(self):
+        self.zshrc.write_text("")
+        result = self.run_setup()
+        self.assertEqual(self.backups(), [])
+        self.assertNotIn("previous", result.stdout + result.stderr)
+        self.assertIn(BEGIN, self.zshrc.read_text())
+
     def test_second_backup_never_overwrites_the_first(self):
         (self.home / ".zshrc.pre-pc-config").write_text("first\n")
         self.zshrc.write_text("second\n")
