@@ -30,14 +30,28 @@ class PromptDocsTest(unittest.TestCase):
 
 
 class WindowsTerminalDocsTest(unittest.TestCase):
-    def test_every_field_the_guide_names_is_in_the_fragment(self):
-        fragment = json.loads(read("windows-terminal", "settings.fragment.json"))
-        guide = read("windows-terminal", "README.md")
-        for field in re.findall(r"`\"?(\w+)\"?`", guide):
-            if field in ("appearance", "colorScheme", "schemes", "font", "face", "defaults"):
-                with self.subTest(field):
-                    self.assertIn(f'"{field}"', json.dumps(fragment) + '"colorScheme"',
-                                  f"the guide names `{field}`, which the fragment lacks")
+    def setUp(self):
+        self.fragment = json.loads(read("windows-terminal", "settings.fragment.json"))
+        self.guide = read("windows-terminal", "README.md")
+
+    def test_every_dotted_setting_path_in_the_guide_is_in_the_fragment(self):
+        # `profiles.list` is in the reader's own settings file, not in our fragment.
+        paths = [p for p in re.findall(r"`((?:profiles|schemes)(?:\.\w+)*)`", self.guide)
+                 if p != "profiles.list"]
+        self.assertTrue(paths, "the guide no longer names a setting path; update this test")
+        for path in paths:
+            with self.subTest(path):
+                node = self.fragment
+                for key in path.split("."):
+                    self.assertIn(key, node, f"the guide names `{path}`, which the fragment lacks")
+                    node = node[key]
+
+    def test_every_color_scheme_the_guide_names_is_in_the_fragment(self):
+        names = {scheme["name"] for scheme in self.fragment["schemes"]}
+        named = re.findall(r'"colorScheme": "([^"]+)"', self.guide) + \
+            re.findall(r"\*\*([A-Z][A-Za-z ]+)\*\* scheme", self.guide)
+        self.assertTrue(named)
+        self.assertEqual([n for n in named if n not in names], [])
 
 
 class PackagesTest(unittest.TestCase):
