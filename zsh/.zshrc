@@ -2,7 +2,16 @@
 # scripts/setup-zshrc.sh). Don't put personal lines here: they belong in
 # ~/.zshrc or ~/.zshrc.local, which stay out of git.
 
+# Read first: it holds settings the rest of this file needs, like the theme.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# Your aliases win. This file defines its own aliases further down, after Oh My
+# Zsh has set theirs, so a later definition would silently replace yours. Note
+# which aliases exist now (yours, from ~/.zshrc.local), then put them back after
+# Oh My Zsh has loaded, and skip this file's own alias of the same name.
+typeset -A _pc_user_aliases
+_pc_user_aliases=("${(@kv)aliases}")
+_pc_default_alias() { (( ${+_pc_user_aliases[$1]} )) || alias -- "$1=$2" }
 
 if [[ ${PC_CONFIG_THEME:-} == dark-night-purple ]]; then
   source "${${(%):-%N}:A:h}/custom/themes/dark-night-purple.zsh-theme"
@@ -48,13 +57,20 @@ setopt AUTO_CD CORRECT
 setopt INTERACTIVE_COMMENTS
 bindkey -e
 
-alias ll='ls -alFh --color=auto'
-alias la='ls -A --color=auto'
-alias ..='cd ..'
-alias ...='cd ../..'
-alias gs='git status -sb'
-alias gd='git diff'
-alias gco='git checkout'
+for _pc_name _pc_value in "${(@kv)_pc_user_aliases}"; do
+  alias -- "$_pc_name=$_pc_value"
+done
+unset _pc_name _pc_value
+
+_pc_default_alias ll 'ls -alFh --color=auto'
+_pc_default_alias la 'ls -A --color=auto'
+_pc_default_alias .. 'cd ..'
+_pc_default_alias ... 'cd ../..'
+_pc_default_alias gs 'git status -sb'
+_pc_default_alias gd 'git diff'
+_pc_default_alias gco 'git checkout'
+unset -f _pc_default_alias
+unset _pc_user_aliases
 
 # User-level commands, including `pc` (linked by install.sh)
 [[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"

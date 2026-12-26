@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Install zsh (the shell-config tests skip themselves without it)
+        run: sudo apt-get update && sudo apt-get install -y zsh
       - name: Run pc CLI tests
         run: make test
       - name: Smoke-test the real command
