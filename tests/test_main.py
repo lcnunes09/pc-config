@@ -109,6 +109,7 @@ class ApplyTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn(str(self.settings), err)
                 self.assertIn("not a JSON object", err)
+                self.assertNotIn("NoneType", err)
                 self.assertEqual(self.settings.read_text(), text)
                 self.assertEqual(list(self.claude_dir.glob("settings.json.bak-*")), [])
 
