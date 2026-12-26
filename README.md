@@ -138,6 +138,23 @@ cd ~/dev/pc-config
 git restore zsh/.zshrc
 ```
 
+### Starship prompt (optional)
+
+[Starship](https://starship.rs) is an alternative prompt. It is not installed by
+`install.sh`, so install it first by following the instructions on its site.
+Then add this line to `~/.zshrc.local` and open a new terminal:
+
+```zsh
+export USE_STARSHIP=1
+```
+
+If the `starship` command isn't found, the line does nothing, and you keep your
+usual prompt. The installer links the repo's Starship settings to
+`~/.config/starship.toml`, and an existing file there is backed up first. It is
+a link into the repo, so edit the repo's copy in your fork
+([`config/starship.toml`](config/starship.toml)). It is ignored when the
+Dark Night Purple theme below is on.
+
 ### Dark Night Purple theme
 
 A two-line violet prompt with git status, a clock, and a startup banner with the

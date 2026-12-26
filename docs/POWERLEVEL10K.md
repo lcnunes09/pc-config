@@ -33,10 +33,10 @@ You can also export a screenshot of your terminal, which helps with layout and c
 For icons (git branch, locks, etc.), install **MesloLGS NF** on Windows and set it in Windows Terminal. Then in `~/.p10k.zsh` set:
 
 ```zsh
-typeset -g POWERLEVEL9K_MODE=nerdfont-complete
+typeset -g POWERLEVEL9K_MODE=nerdfont-v3
 ```
 
-Re-run `p10k configure` after installing the font.
+That is already the default in the file `install.sh` copies. Re-run `p10k configure` after installing the font, and it picks the right value for you.
 
 ## Reset to repo default
 
